@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     token_minutes: int = 60
     admin_email: str
     admin_password: str
+    cors_origins: str = "http://localhost:5173"
 
 
 settings = Settings()
