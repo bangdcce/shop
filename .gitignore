@@ -11,3 +11,6 @@ playwright-report/
 
 # editor settings (personal)
 .vscode/
+
+node_modules/
+dist/
