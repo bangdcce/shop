@@ -2,6 +2,12 @@
 
 An e-commerce web app: FastAPI (Python) backend, React + TypeScript frontend (later), tests with pytest and Playwright.
 
+## Live API
+- API: https://shop-api-0i0n.onrender.com · docs: https://shop-api-0i0n.onrender.com/docs · health: https://shop-api-0i0n.onrender.com/health
+- Hosting: **Render** (free web service) + **Neon** (PostgreSQL 17, Singapore).
+- Free plan: the API sleeps after 15 minutes without requests, so **the first request can take about 1 minute**.
+- Secrets (`DATABASE_URL`, `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`) live only in Render's Environment settings, never in this repo. See `backend/.env.example` for the names.
+
 ## Run the API
 ```powershell
 cd backend
