@@ -29,9 +29,20 @@ export class ApiError extends Error {
   detail: string | null; // thêm: câu giải thích API trả về
   // Ô detail: câu giải thích API gửi kèm, ví dụ "min_price must be <= max_price".
   // `string | null` = "hoặc là chữ, hoặc là null (không có)". Dấu | đọc là "hoặc".
-  constructor(status: number, detail: string | null) {
+  fieldErrors: Record<string, string>; // (SHOP-015) lỗi 422 theo TỪNG Ô
+  // Ô mới cho SHOP-015: "tên ô → câu lỗi", ví dụ:
+  //   { name: "String should have at least 1 character", price: "Input should be greater than 0" }
+  // Record<string, string> = object có khóa là chữ, giá trị là chữ (Java: Map<String, String>).
+  // VÌ SAO CẦN Ô NÀY: lỗi 422 của API là một DANH SÁCH, mỗi phần tử nói rõ ô nào sai (loc) và vì
+  //   sao (msg). Ô detail ở trên chỉ giữ được CHỮ, nên trước đây danh sách đó bị bỏ đi. Trang admin
+  //   cần nó để hiện lỗi ngay dưới đúng ô Tên / Giá / Số lượng (AC3).
+  // Lỗi không phải 422 (400, 401, 404...) thì ô này là object rỗng {}.
+  constructor(status: number, detail: string | null, fieldErrors: Record<string, string> = {}) {
     // constructor: hàm chạy khi viết `new ApiError(404, "Product not found")`.
     // Giống constructor trong Java.
+    // `fieldErrors = {}`: giá trị MẶC ĐỊNH. Ai gọi new ApiError(404, "...") mà không đưa tham số
+    //   thứ 3 thì fieldErrors tự là {}. Nhờ vậy code cũ không phải sửa gì. (Java không có kiểu này;
+    //   Java phải viết thêm một constructor thứ hai.)
     super(detail ?? `HTTP ${status}`); // e.message = câu lỗi nếu có, không thì "HTTP 400"
     // super(...): gọi constructor của lớp CHA (Error). Error cất chữ này vào ô e.message.
     //   Lớp con BẮT BUỘC gọi super trước khi dùng `this` (Java cũng vậy).
@@ -44,7 +55,53 @@ export class ApiError extends Error {
     // Cất mã lỗi vào ô status của lỗi này. `this` = chính object lỗi đang được tạo.
     this.detail = detail;
     // Cất câu giải thích (hoặc null).
+    this.fieldErrors = fieldErrors;
+    // Cất bảng "ô → lỗi" (hoặc {}).
   }
+}
+
+async function toApiError(r: Response): Promise<ApiError> {
+  // (SHOP-015) Hàm DÙNG CHUNG: biến một câu trả lời lỗi (400, 401, 403, 404, 422...) thành ApiError.
+  // VÌ SAO TÁCH RA HÀM RIÊNG: trước đây getJson và login MỖI HÀM tự viết 3 dòng đọc lỗi giống hệt
+  //   nhau. Giờ thêm postJson là chỗ thứ 3. Sửa cách đọc lỗi ở 3 chỗ thì dễ quên 1 chỗ. Viết 1 lần ở
+  //   đây, 3 hàm cùng gọi.
+  // Không có chữ `export`: chỉ dùng TRONG file này (giống private trong Java). Trang không cần biết.
+  // r: Response = câu trả lời của fetch (có r.status, r.json()...).
+  // async + Promise<ApiError>: phải chờ đọc body, nên trả về "lời hứa sẽ có một ApiError".
+  const body = await r.json().catch(() => null);
+  // Đọc body lỗi thành object. Ví dụ 403: '{"detail":"Admins only"}' → { detail: "Admins only" }.
+  // .catch(() => null): body không phải JSON (ví dụ trang lỗi HTML) thì coi như null, đừng sập.
+  const detail = typeof body?.detail === "string" ? body.detail : null;
+  // Giống hệt trước đây: chỉ lấy detail khi nó là CHỮ (400/401/403/404).
+  // body?.detail: body null thì ra undefined, không báo lỗi.
+  const fieldErrors: Record<string, string> = {};
+  // Bảng rỗng để chứa "ô → lỗi". Sẽ được điền nếu detail là danh sách (lỗi 422).
+  if (Array.isArray(body?.detail)) {
+    // Array.isArray(x): "x có phải là một DANH SÁCH (mảng) không?". Chỉ lỗi 422 mới có detail là mảng.
+    // Body 422 thật (chạy 01/12, gửi name "", price "0", stock -1):
+    //   {"detail":[{"loc":["body","name"],"msg":"String should have at least 1 character",...},
+    //              {"loc":["body","price"],"msg":"Input should be greater than 0",...},
+    //              {"loc":["body","stock"],"msg":"Input should be greater than or equal to 0",...}]}
+    for (const d of body.detail) {
+      // Đi qua TỪNG lỗi trong danh sách. `for...of` = lấy lần lượt từng phần tử
+      //   (Java: for (var d : body.detail)). Vòng 1: d = lỗi của name, vòng 2: price, vòng 3: stock.
+      const field = d.loc?.[d.loc.length - 1];
+      // loc = ["body", "price"] → lấy phần tử CUỐI = "price" = tên ô bị sai.
+      //   d.loc.length - 1: mảng 2 phần tử thì chỉ số cuối là 1 → loc[1] = "price".
+      //   Vì sao lấy phần tử CUỐI chứ không viết cứng loc[1]: lỗi ở chỗ khác có loc dài hơn hoặc ngắn
+      //   hơn. Ví dụ gửi sai Content-Type thì loc = ["body"] (chạy thật): phần tử cuối là "body".
+      // `?.[...]`: nếu d.loc không có thì ra undefined, không sập.
+      if (typeof field === "string" && typeof d.msg === "string") fieldErrors[field] = d.msg;
+      // Chỉ nhận khi tên ô và câu lỗi đều là chữ (dữ liệu từ mạng: đừng tin mù quáng).
+      // fieldErrors["price"] = "Input should be greater than 0".
+      //   Dấu [ ] với biến bên trong = khóa do BIẾN quyết định. Viết fieldErrors.field thì sẽ ra
+      //   một khóa tên đúng là "field", sai ý.
+    }
+  }
+  return new ApiError(r.status, detail, fieldErrors);
+  // Tạo lỗi đủ 3 thứ: mã (422), câu chữ (null với 422), bảng ô → lỗi.
+  // Lưu ý: 422 thì detail = null, nên e.message = "HTTP 422" (xem constructor). Các trang cũ
+  //   (ProductList, ProductDetail) vẫn chạy y như trước, vì chúng chỉ đọc status và message.
 }
 
 export async function getJson<T>(path: string, token?: string): Promise<T> {
@@ -77,21 +134,12 @@ export async function getJson<T>(path: string, token?: string): Promise<T> {
   if (!r.ok) {
     // r.ok = true khi mã từ 200 đến 299. Dấu ! = "không". Vậy: nếu là mã lỗi (400, 401, 404...).
     // Chú ý: fetch KHÔNG tự ném lỗi khi gặp 404. Nó coi 404 là "có trả lời", nên phải tự kiểm r.ok.
-    const body = await r.json().catch(() => null); // đọc body lỗi; nếu không phải JSON thì null
-    // r.json(): đọc body (chữ JSON) rồi đổi thành object JavaScript. Ví dụ:
-    //   '{"detail":"Product not found"}' → { detail: "Product not found" }
-    // .catch(() => null): nếu body không phải JSON (ví dụ trang lỗi HTML của server) thì đừng
-    //   sập, cứ coi như body = null.
-    const detail = typeof body?.detail === "string" ? body.detail : null; // (★)
-    // body?.detail: dấu ?. = "nếu body là null thì dừng, trả undefined, đừng báo lỗi".
-    //   Không có ?. mà body = null → lỗi "Cannot read properties of null".
-    // typeof ... === "string": chỉ lấy detail khi nó là CHỮ.
-    //   Vì sao: lỗi 400/401/404 có detail là chữ, nhưng lỗi 422 có detail là một DANH SÁCH dài
-    //   (Pydantic liệt kê từng ô sai). Hiện nguyên danh sách đó lên màn hình thì khách không đọc nổi.
-    // `điều_kiện ? A : B`: nếu đúng thì lấy A, sai thì lấy B (giống Java).
-    throw new ApiError(r.status, detail);
-    // Ném lỗi ra cho trang gọi hàm này bắt bằng .catch(...). Ví dụ: new ApiError(404, "Product not found").
+    throw await toApiError(r);
+    // toApiError (ở trên) đọc body lỗi → tạo ApiError. Ví dụ 404 → ApiError(404, "Product not found").
+    // `await`: toApiError phải chờ đọc body, nên chờ nó xong rồi mới có lỗi để ném.
+    // throw: ném lỗi ra cho trang gọi hàm này bắt bằng .catch(...).
     // Sau dòng throw, hàm dừng luôn, không chạy dòng return bên dưới.
+    // (Trước SHOP-015, 3 dòng đọc lỗi nằm ngay đây. Đã chuyển vào toApiError để dùng chung.)
   }
   return r.json();
   // Mã 2xx: đọc body JSON → object/mảng JavaScript → trả cho trang.
@@ -130,12 +178,8 @@ export async function login(email: string, password: string): Promise<string> {
   });
   if (!r.ok) {
     // Mã lỗi, ví dụ 401 khi sai mật khẩu.
-    const b = await r.json().catch(() => null);
-    // Đọc body lỗi (giống trong getJson): {"detail":"Wrong email or password"}
-    const detail = typeof b?.detail === "string" ? b.detail : null;
-    // Chỉ lấy detail khi nó là chữ (giải thích ở getJson).
-    throw new ApiError(r.status, detail); // 401 → detail = "Wrong email or password"
-    // Ném lỗi cho trang Login bắt và hiện lên.
+    throw await toApiError(r); // 401 → detail = "Wrong email or password"
+    // Đọc body lỗi {"detail":"Wrong email or password"} bằng hàm dùng chung, rồi ném cho trang Login.
   }
   const data = (await r.json()) as { access_token: string };
   // Đọc body thành công: {"access_token":"eyJhbGciOiJI...","token_type":"bearer"}
@@ -143,4 +187,49 @@ export async function login(email: string, password: string): Promise<string> {
   //   (Ép kiểu. TypeScript không kiểm lúc chạy, nên chỉ dùng khi chắc chắn API trả đúng.)
   return data.access_token; // (6) chỉ trả chuỗi token
   // Trả về đúng chuỗi token. token_type luôn là "bearer" nên không cần giữ.
+}
+
+export async function postJson<T>(path: string, data: unknown, token: string): Promise<T> {
+  // (SHOP-015) Hàm GỬI dữ liệu lên API dạng JSON, kèm token. Trang admin dùng để tạo sản phẩm.
+  // So với getJson: getJson chỉ LẤY (GET). Hàm này GỬI (POST), có body.
+  // <T>: kiểu kết quả người gọi mong đợi. Trang admin gọi postJson<Product>(...) → hứa trả về
+  //   một Product, ví dụ {"id":7,"name":"Pen","price":"1.50","stock":5}.
+  // data: unknown: dữ liệu muốn gửi, kiểu gì cũng được (object). `unknown` an toàn hơn `any`:
+  //   TypeScript không cho mình đọc lung tung bên trong nó. Ở đây mình chỉ đưa nó cho JSON.stringify.
+  // token: string: BẮT BUỘC (không có dấu ?), vì tạo sản phẩm luôn cần đăng nhập bằng admin.
+  //
+  // VÌ SAO LẦN NÀY GỬI JSON, CÒN ĐĂNG NHẬP THÌ GỬI FORM?
+  //   Đăng nhập theo chuẩn OAuth2, chuẩn đó bắt gửi FORM (xem hàm login ở trên).
+  //   POST /products là API do mình tự viết (backend routes/products.py, nhận model ProductIn).
+  //   FastAPI mặc định nhận body JSON cho model kiểu này. JSON là kiểu phổ biến nhất giữa
+  //   frontend và backend hiện nay: giữ được số, chữ, true/false, danh sách, object lồng nhau.
+  //   Form (a=1&b=2) thì chỉ có chữ, và không lồng nhau được.
+  const r = await fetch(`${import.meta.env.VITE_API_URL}${path}`, {
+    // Gửi tới, ví dụ, http://127.0.0.1:8000/products
+    method: "POST",
+    // POST = tạo mới / gửi dữ liệu lên. Backend: @router.post("") trong routes/products.py.
+    headers: {
+      // Hai header, cả hai đều BẮT BUỘC:
+      "Content-Type": "application/json",
+      // Nói với backend: "body tôi gửi là JSON".
+      // VÌ SAO PHẢI TỰ GHI: ở login, body là URLSearchParams nên trình duyệt TỰ ghi kiểu form.
+      //   Ở đây body là một CHUỖI (kết quả JSON.stringify). Với chuỗi, trình duyệt tự ghi
+      //   "text/plain;charset=UTF-8" (đã kiểm thật 01/12). Backend thấy text/plain thì KHÔNG đọc
+      //   body như JSON → 422 "Input should be a valid dictionary or object" (chạy thật).
+      // Tên header có dấu gạch ngang nên phải để trong ngoặc kép "Content-Type".
+      Authorization: `Bearer ${token}`,
+      // Token admin, giống getJson. Thiếu → 401 "Not authenticated". Token khách → 403 "Admins only".
+    },
+    body: JSON.stringify(data),
+    // JSON.stringify: đổi object JavaScript thành CHỮ JSON để gửi qua mạng
+    //   (ngược với r.json() là đổi chữ JSON thành object).
+    //   { name: "Pen", price: "1.50", stock: "5" } → '{"name":"Pen","price":"1.50","stock":"5"}'
+    // Vì sao phải đổi: mạng chỉ chở được chữ/byte, không chở được object trong bộ nhớ.
+  });
+  if (!r.ok) throw await toApiError(r);
+  // Mã lỗi → ném ApiError. Với 422, e.fieldErrors có bảng "ô → lỗi" cho trang admin hiện dưới từng ô.
+  // Với 403: e.status = 403, e.message = "Admins only". Với 401: e.status = 401.
+  return r.json();
+  // Thành công (201 Created): đọc body = món vừa tạo, có id MỚI do database cấp, ví dụ 7.
+  //   Trang admin dùng id này để chuyển sang /products/7.
 }
