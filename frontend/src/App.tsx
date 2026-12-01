@@ -6,6 +6,7 @@
 //        /               → ProductList   (danh sách + bộ lọc)
 //        /products/2     → ProductDetail (trang 1 món)
 //        /login          → Login         (form đăng nhập)
+//        /admin/products/new → AdminNewProduct (form thêm hàng, chỉ admin; SHOP-015)
 //        địa chỉ khác    → "Trang không tồn tại"
 //
 // Vì sao "người đang đăng nhập" (token, user) đặt Ở ĐÂY, không đặt trong trang Login?
@@ -20,9 +21,10 @@
 //   → API trả {"email": ...} → setUser → header vẽ lại "Xin chào ..."
 // =====================================================================================
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 // useState: tạo một "ô nhớ" của component. Đổi ô nhớ → React vẽ lại màn hình.
 // useEffect: chạy một việc SAU khi vẽ xong (ví dụ gọi API), và chạy lại khi giá trị theo dõi đổi.
+// useCallback (SHOP-015): giữ MỘT hàm không đổi giữa các lần vẽ. Giải thích ở chỗ dùng (expireSession).
 import { Link, Route, Routes, useNavigate } from "react-router";
 // Link: thẻ link đổi URL mà KHÔNG tải lại cả trang (khác thẻ <a> thường).
 // Routes + Route: bảng "URL nào → vẽ trang nào".
@@ -31,6 +33,8 @@ import ProductDetail from "./pages/ProductDetail";
 // Lấy component mặc định của file pages/ProductDetail.tsx. Đuôi .tsx được Vite tự hiểu, không cần viết.
 import ProductList from "./pages/ProductList";
 import Login from "./pages/Login";
+import AdminNewProduct from "./pages/AdminNewProduct";
+// (SHOP-015) Trang form thêm sản phẩm, file pages/AdminNewProduct.tsx.
 import { ApiError, getJson } from "./api";
 // Lấy 2 món từ api.ts: loại lỗi ApiError (để kiểm 401) và hàm getJson (để gọi /auth/me).
 import type { User } from "./types";
@@ -74,8 +78,39 @@ export default function App() {
   const [authMessage, setAuthMessage] = useState<string | null>(null);
   // Ô nhớ câu báo cho trang Login, ví dụ "Phiên đăng nhập đã hết hạn...". null = không có gì để báo.
 
+  const expireSession = useCallback(() => {
+    // (SHOP-015) "Token hỏng / hết hạn → đá về trang đăng nhập". Gom thành MỘT hàm vì giờ có HAI
+    //   chỗ cần làm việc này:
+    //   1. useEffect bên dưới, khi GET /auth/me trả 401 (có từ SHOP-014);
+    //   2. trang admin, khi POST /products trả 401 (token hết hạn đúng lúc đang điền form, AC6).
+    //   Viết 2 lần 5 dòng giống nhau thì sau này sửa 1 chỗ dễ quên chỗ kia.
+    // VÌ SAO BỌC useCallback:
+    //   Một hàm viết thẳng trong component bị TẠO MỚI mỗi lần App vẽ lại (React gọi lại cả hàm App).
+    //   Hàm này nằm trong mảng phụ thuộc của useEffect bên dưới. Nếu nó là hàm MỚI mỗi lần vẽ thì
+    //   React tưởng "phụ thuộc đã đổi" → chạy lại effect → gọi /auth/me → setUser → vẽ lại → hàm
+    //   mới → lại gọi /auth/me... gọi API mãi không dừng.
+    //   useCallback(hàm, [navigate]) = "giữ NGUYÊN hàm cũ, chỉ tạo hàm mới khi navigate đổi".
+    //   navigate không bao giờ đổi, nên expireSession cũng không đổi → effect không chạy thừa.
+    //   Java không có chuyện này, vì Java không gọi lại cả một hàm để vẽ giao diện.
+    localStorage.removeItem(TOKEN_KEY);
+    // Xóa token hỏng khỏi ổ đĩa. Không xóa thì F5 lại dùng đúng token hỏng đó, mãi bị 401.
+    setToken(null);
+    // Xóa khỏi ô nhớ. Vì sao phải tự xóa, không để navigate lo: navigate("/login") KHÔNG tải lại
+    //   trang, App không bị gỡ → ô token vẫn giữ "abc" (token hỏng). Token có HAI bản sao:
+    //   một trên ổ đĩa (localStorage), một trong RAM (state). Xóa bản nào thì bản đó mới mất.
+    setUser(null);
+    // Không còn ai đăng nhập → header về "Đăng nhập". (Nếu lúc trước user đã có, không xóa thì
+    //   header vẫn "Xin chào ..." dù token đã hỏng.)
+    setAuthMessage("Phiên đăng nhập đã hết hạn, hãy đăng nhập lại");
+    // Để trang Login hiện câu báo (AC6 của SHOP-014 và SHOP-015).
+    navigate("/login");
+    // Chuyển sang trang đăng nhập.
+  }, [navigate]);
+  // Mảng phụ thuộc của useCallback: chỉ tạo hàm mới khi navigate đổi (thực tế không bao giờ).
+  // setToken/setUser/setAuthMessage không cần ghi: React hứa các hàm set... không bao giờ đổi.
+
   useEffect(() => {
-    // Việc này chạy SAU khi vẽ, lần đầu mở trang, và mỗi khi token (hoặc navigate) đổi.
+    // Việc này chạy SAU khi vẽ, lần đầu mở trang, và mỗi khi token (hoặc expireSession) đổi.
     if (!token) return; // (B) không có token thì thôi
     // Chưa đăng nhập → không có gì để hỏi → dừng.
     getJson<User>("/auth/me", token) // (C) hỏi API "tôi là ai"
@@ -86,33 +121,19 @@ export default function App() {
       // `(u) => setUser(u)` là arrow function: hàm không tên, nhận u, làm setUser(u).
       .catch((e: Error) => {
         // .catch(...): chạy khi có lỗi (ApiError do getJson ném, hoặc mất mạng).
-        if (e instanceof ApiError && e.status === 401) {
-          // (D) token hỏng/hết hạn
-          // instanceof: "e có phải là ApiError không?". Lỗi mất mạng là TypeError, không phải ApiError.
-          // 401 nghĩa là backend KHÔNG nhận token này: hết 60 phút, bị sửa, hoặc người dùng đã bị xóa.
-          localStorage.removeItem(TOKEN_KEY);
-          // Xóa token hỏng khỏi ổ đĩa. Không xóa thì F5 lại dùng đúng token hỏng đó, mãi bị 401.
-          setToken(null);
-          // Xóa khỏi ô nhớ. Vì sao phải tự xóa, không để navigate lo: navigate("/login") KHÔNG tải lại
-          //   trang, App không bị gỡ → ô token vẫn giữ "abc" (token hỏng). Token có HAI bản sao:
-          //   một trên ổ đĩa (localStorage), một trong RAM (state). Xóa bản nào thì bản đó mới mất.
-          setUser(null);
-          // Không còn ai đăng nhập → header về "Đăng nhập". (Nếu lúc trước user đã có, không xóa thì
-          //   header vẫn "Xin chào ..." dù token đã hỏng.)
-          setAuthMessage("Phiên đăng nhập đã hết hạn, hãy đăng nhập lại");
-          // Để trang Login hiện câu báo (AC6).
-          navigate("/login");
-          // Chuyển sang trang đăng nhập.
-        }
+        if (e instanceof ApiError && e.status === 401) expireSession(); // (D) token hỏng/hết hạn
+        // instanceof: "e có phải là ApiError không?". Lỗi mất mạng là TypeError, không phải ApiError.
+        // 401 nghĩa là backend KHÔNG nhận token này: hết 60 phút, bị sửa, hoặc người dùng đã bị xóa.
+        //   → gọi expireSession ở trên: xóa token cả 2 nơi, báo "hết hạn", về /login.
         // API chết (KHÔNG phải 401) → không làm gì → không đá khách ra (câu Nghĩ trước 3)
         // Vì sao: mất mạng chưa chắc token hỏng. Đá khách ra thì họ phải đăng nhập lại vô lý.
       });
-  }, [token, navigate]);
-  // Mảng phụ thuộc: effect chạy lại khi token hoặc navigate đổi.
+  }, [token, expireSession]);
+  // Mảng phụ thuộc: effect chạy lại khi token hoặc expireSession đổi.
   //   token đổi (đăng nhập xong) → gọi lại /auth/me để lấy email mới. Đây là bài học [id] (SHOP-012)
   //   và [query] (SHOP-013), lần thứ ba.
-  //   navigate: React yêu cầu ghi mọi thứ từ bên ngoài mà effect dùng; navigate không đổi giữa các
-  //   lần vẽ, nên thực tế không làm effect chạy thêm.
+  //   expireSession: React yêu cầu ghi mọi thứ từ bên ngoài mà effect dùng. Nhờ useCallback, nó không
+  //   đổi giữa các lần vẽ, nên thực tế không làm effect chạy thêm.
 
   function onLogin(newToken: string) {
     // Hàm App đưa xuống cho trang Login. Login gọi onLogin(token) khi đăng nhập thành công.
@@ -159,6 +180,12 @@ export default function App() {
         {/* Có user: "Xin chào ban@shopdemo.vn [Đăng xuất]". onClick={logout}: bấm thì React gọi
             hàm logout. Chú ý viết logout, KHÔNG viết logout(): có () thì hàm chạy ngay lúc vẽ.
             Không có user: link sang /login. */}
+        {user?.role === "admin" && <Link to="/admin/products/new"> Thêm sản phẩm</Link>}
+        {/* (SHOP-015, AC1) Chỉ admin thấy link này.
+            user?.role: user là null (chưa đăng nhập) thì ra undefined, không sập. Khách: "customer".
+            `điều_kiện && <Link>`: đúng thì vẽ link, sai thì không vẽ gì (cổng && từ SHOP-013).
+            NHỚ: ẩn link chỉ để giao diện gọn, KHÔNG phải bảo mật. Khách vẫn gõ thẳng được địa chỉ.
+            Ổ khóa thật là backend (AdminUser trong security.py) trả 403 "Admins only". */}
       </header>
       <Routes>
         {/* Bảng chọn trang: React Router xem URL hiện tại rồi vẽ ĐÚNG MỘT Route khớp nhất. */}
@@ -176,6 +203,16 @@ export default function App() {
               setToken (nó nằm trong App). Nên App đưa xuống một hàm của chính App; Login gọi
               onLogin("eyJ...") thì code BÊN TRONG App chạy (cất token, setToken). Giống truyền
               listener/callback trong Java: button.addActionListener(e -> ...). */}
+        <Route
+          path="/admin/products/new"
+          element={<AdminNewProduct token={token} user={user} onExpired={expireSession} />}
+        />
+        {/* (SHOP-015) Trang thêm sản phẩm. Truyền xuống 3 props:
+              token     = để gửi header Authorization khi POST /products;
+              user      = để trang biết đây là admin, khách, hay CHƯA BIẾT (user null mà có token);
+              onExpired = hàm expireSession của App: trang gọi khi API trả 401.
+            Vì sao trang không tự đọc localStorage: token "chính thức" do App giữ (lifting state up,
+              SHOP-014). Đọc ở 2 nơi thì có lúc 2 nơi lệch nhau (ví dụ vừa đăng xuất). */}
         <Route path="*" element={<p>Trang không tồn tại</p>} />
         {/* "*" = mọi địa chỉ còn lại (ví dụ /abc-xyz). Router chọn route CỤ THỂ nhất trước,
             nên "*" chỉ được dùng khi không route nào khác khớp. */}
