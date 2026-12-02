@@ -10,7 +10,9 @@
 //
 // Trang phải phân biệt 3 trường hợp: có món / không có món (404, 422) / máy chủ hỏng (mất mạng).
 // =====================================================================================
-
+import { QRCodeSVG } from "qrcode.react";
+// (SHOP-016) Component vẽ mã QR từ thư viện qrcode.react 4.2.0 (đã kiểm bằng npm view: hỗ trợ React 19).
+// `npm install` ghi thư viện vào package.json + package-lock.json, nên máy khác `npm install` ra đúng bản này.
 import { useEffect, useState } from "react";
 // useState: ô nhớ kết quả. useEffect: gọi API sau khi vẽ, gọi lại khi id đổi.
 import { Link, useParams } from "react-router";
@@ -83,6 +85,13 @@ export default function ProductDetail() {
   const p = result.product!;
   // Tới đây chắc chắn có product. Dấu "!" nói với TypeScript "không phải undefined, tôi chắc".
   //   (TypeScript không tự suy ra được, vì product là ô không bắt buộc trong kiểu Result.)
+  const url = `${window.location.origin}/products/${p.id}`;
+  // (SHOP-016) Địa chỉ mà mã QR chứa, ví dụ "http://localhost:5173/products/2".
+  // window.location.origin = "giao thức + tên máy + cổng" của trang ĐANG MỞ: lên Vercel (SHOP-018) nó
+  //   tự thành "https://<tên>.vercel.app", không phải sửa code (AC2: không viết cứng localhost).
+  // p.id (số từ API), KHÔNG phải id (chữ trên URL). Review 02/12: mở /products/02 thì API vẫn trả
+  //   Coffee mug (Python đổi "02" thành 2), nhưng mã QR lại chứa ".../products/02" → cùng một món mà
+  //   có 2 mã khác nhau. p.id luôn là 2 → mỗi món đúng MỘT mã.
   return (
     <>
       <h1>{p.name}</h1>
@@ -93,6 +102,13 @@ export default function ProductDetail() {
         Còn: {p.stock} {p.stock === 0 && "Hết hàng"}
       </p>
       {/* Số còn lại; thêm "Hết hàng" chỉ khi stock là 0. */}
+      <QRCodeSVG value={url} size={128} />
+      {/* Vẽ mã QR bằng SVG (hình vẽ bằng chữ, in to không vỡ). value = chữ được mã hóa (địa chỉ),
+          size = 128 điểm ảnh. Mã chỉ có ở nhánh "có món" này: lúc đang tải / không tìm thấy / lỗi
+          thì hàm đã return ở trên, nên không bao giờ vẽ mã cho món không có (AC3). */}
+      <p>{url}</p>
+      {/* In địa chỉ bằng chữ, dùng CÙNG biến url với mã: người không quét được vẫn đọc được, tester
+          so được với kết quả camera (AC4), và hai thứ không bao giờ lệch nhau. */}
       {back}
     </>
   );
