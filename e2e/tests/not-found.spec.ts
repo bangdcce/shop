@@ -33,9 +33,11 @@ test("sản phẩm không có hiện 'Không tìm thấy sản phẩm' và link 
   // Tìm LINK có chữ "← Về danh sách" rồi bấm. Tìm theo vai trò + chữ, giống cách khách nhìn trang.
   await expect(page).toHaveURL("/");
   // URL phải về trang chủ.
-  await expect(page.getByRole("listitem")).toHaveCount(3);
-  // Danh sách (<li>) có đúng 3 món: dữ liệu sau reset. Nếu test khác thêm hàng TRƯỚC test này thì
-  //   số sẽ khác → xem mục "test độc lập" trong ticket.
+  await expect(page.getByRole("link", { name: "Notebook" })).toBeVisible();
+  // Kiểm danh sách đã hiện bằng một món CHẮC CHẮN có (Notebook, từ dữ liệu reset).
+  // KHÔNG đếm toHaveCount(3): database chỉ reset MỘT lần mỗi lượt chạy. Nếu file admin.spec.ts của bạn
+  //   (chữ "a" đứng trước "n" → chạy trước) đã thêm hàng, danh sách có 4 món → test này đỏ oan.
+  //   Đó là test PHỤ THUỘC THỨ TỰ, xem mục "test độc lập" trong ticket.
 });
 
 test("API chết thì trang chi tiết báo lỗi, không trắng trang", async ({ page }) => {
