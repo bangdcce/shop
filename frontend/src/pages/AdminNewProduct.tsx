@@ -31,9 +31,11 @@ import { useRef, useState } from "react";
 // useRef: một "ô nhớ KHÔNG vẽ lại". Dùng làm khóa chống bấm 2 lần. Giải thích ở chỗ dùng (lockRef).
 import { Link, useNavigate } from "react-router";
 // Link: link "Đăng nhập" (người bấm). useNavigate: tự chuyển sang trang chi tiết sau khi tạo xong.
-import { ApiError, postJson } from "../api";
+import Alert from "../components/Alert";
+// Hộp báo lỗi đỏ, role="alert".
+import { ApiError, postJson } from "../lib/api";
 // ApiError: để đọc status (401/403/422) và fieldErrors. postJson: gửi POST JSON kèm token.
-import type { Product, User } from "../types";
+import type { Product, User } from "../lib/types";
 // Chỉ lấy KIỂU: Product (món API trả về sau khi tạo), User (người đang đăng nhập).
 
 export default function AdminNewProduct({
@@ -86,13 +88,17 @@ export default function AdminNewProduct({
     //   được gọi ĐỦ và ĐÚNG THỨ TỰ mỗi lần vẽ. Đặt `return` trước một hook thì có lần vẽ gọi 3 hook,
     //   có lần gọi 4 → React lẫn lộn ô nhớ của nhau. Vì vậy: hook trước, `if ... return` sau.
     return (
-      <p role="alert">
-        Hãy đăng nhập bằng tài khoản admin. <Link to="/login">Đăng nhập</Link>
-      </p>
+      <Alert kind="warning">
+        Hãy đăng nhập bằng tài khoản admin.{" "}
+        <Link to="/login" className="font-medium underline">
+          Đăng nhập
+        </Link>
+      </Alert>
     );
-    // Trả về câu báo + link, KHÔNG vẽ form. role="alert" để trình đọc màn hình và test tìm được.
+    // Trả về câu báo (Alert màu vàng, vẫn có role="alert") + link, KHÔNG vẽ form.
+    // {" "}: một dấu cách thật trước link (JSX bỏ dấu cách khi xuống dòng). underline: gạch chân link.
   }
-  if (!user) return <p>Đang kiểm tra quyền...</p>;
+  if (!user) return <p className="text-slate-500">Đang kiểm tra quyền...</p>;
   // TRƯỜNG HỢP 2: CÓ token nhưng CHƯA có user (bẫy số 4).
   // Chuyện xảy ra khi nhấn F5 trên trang này:
   //   lần vẽ 1: token đọc ngay từ localStorage → có. user = null vì GET /auth/me CHƯA trả lời.
@@ -101,7 +107,7 @@ export default function AdminNewProduct({
   //   không có quyền" với chính ADMIN, rồi chớp sang form. Tệ hơn: nếu API chậm, admin tưởng mình
   //   mất quyền. Nên phải có trạng thái thứ ba: "đang kiểm".
   // Nhận ra "đang kiểm" bằng 2 ô: token có (đã qua if ở trên) + user chưa có = App đang hỏi API.
-  if (user.role !== "admin") return <p role="alert">Bạn không có quyền thêm sản phẩm</p>;
+  if (user.role !== "admin") return <Alert>Bạn không có quyền thêm sản phẩm</Alert>;
   // TRƯỜNG HỢP 3: đã biết user, nhưng là khách (role "customer") → không vẽ form (AC4).
   // Đây chỉ là để khách thấy câu dễ hiểu. Nếu khách gọi API bằng tay, backend vẫn trả 403.
   // TỪ ĐÂY TRỞ XUỐNG: chắc chắn là admin → vẽ form (TRƯỜNG HỢP 4).
@@ -176,50 +182,83 @@ export default function AdminNewProduct({
   }
 
   return (
-    <>
-      {/* Hộp vô hình (Fragment) gom tiêu đề, lỗi chung và form. */}
-      <h1>Thêm sản phẩm</h1>
-      {error && <p role="alert">{error}</p>}
+    <div className="mx-auto max-w-lg space-y-4">
+      {/* max-w-lg: rộng tối đa 32rem (512px). mx-auto: căn giữa. space-y-4: các con cách nhau 16px. */}
+      <h1 className="text-2xl font-bold">Thêm sản phẩm</h1>
+      {error && <Alert>{error}</Alert>}
       {/* Lỗi chung (403, API chết). Cổng &&: có chữ thì vẽ, null thì không vẽ gì. */}
-      <form onSubmit={onSubmit}>
-        {/* Gửi form → chạy onSubmit ở trên.
+      <form
+        onSubmit={onSubmit}
+        className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      >
+        {/* Gửi form → chạy onSubmit ở trên. Form là một thẻ trắng, các ô cách nhau 16px.
             CHỮ TRONG Ô CÓ BỊ MẤT KHI LỖI KHÔNG? Không. Các ô ở đây là "uncontrolled": trình duyệt tự
-            giữ chữ trong ô. React chỉ vẽ lại phần lỗi, KHÔNG dựng lại thẻ <input>, nên chữ còn nguyên
-            (AC3). (Khác SHOP-013: ở đó mình CỐ Ý thêm key={query} để dựng lại form khi URL đổi.) */}
-        <p>
-          <input name="name" placeholder="Tên" />
-          {/* Ô Tên. name="name" khớp với form.get("name") ở trên VÀ khớp tên ô của API
-                (loc ["body","name"]). Nhờ trùng tên nên fieldErrors.name rơi đúng dưới ô này.
-              Không có `required`: để API kiểm và trả câu lỗi thật (AC3 muốn thấy câu của API). */}
-          {fieldErrors.name && <small role="alert"> {fieldErrors.name}</small>}
-          {/* Lỗi của ô Tên, nếu có: "String should have at least 1 character".
-                fieldErrors.name: không có khóa "name" thì là undefined → không vẽ gì. */}
-        </p>
-        <p>
-          <input name="price" placeholder="Giá" type="number" step="0.01" />
-          {/* Ô Giá. type="number": bàn phím số trên điện thoại, và trình duyệt chặn chữ như "abc".
-                step="0.01": bước nhảy 1 xu. Vì vậy trình duyệt cũng tự chặn "1.999" (3 số lẻ) bằng
-                bong bóng, trước cả khi gọi API. Giá "0" và "-1" thì trình duyệt cho qua → API trả
-                422 "Input should be greater than 0". */}
-          {fieldErrors.price && <small role="alert"> {fieldErrors.price}</small>}
-          {/* Lỗi của ô Giá, nếu có. */}
-        </p>
-        <p>
-          <input name="stock" placeholder="Số lượng" type="number" step="1" />
-          {/* Ô Số lượng. step="1": chỉ số nguyên, trình duyệt chặn "1.5". "-1" vẫn qua → API trả
-                422 "Input should be greater than or equal to 0". */}
-          {fieldErrors.stock && <small role="alert"> {fieldErrors.stock}</small>}
-          {/* Lỗi của ô Số lượng, nếu có. */}
-        </p>
-        <button type="submit" disabled={saving}>
+            giữ chữ trong ô. React chỉ vẽ lại phần lỗi, KHÔNG dựng lại thẻ <input>, nên chữ còn nguyên.
+            (Khác ProductFilters: ở đó CỐ Ý thêm key={query} để dựng lại form khi URL đổi.) */}
+        <Field label="Tên" error={fieldErrors.name}>
+          <input name="name" placeholder="Tên" className={INPUT} />
+        </Field>
+        {/* Ô Tên. name="name" khớp với form.get("name") VÀ khớp tên ô của API (loc ["body","name"]),
+            nên fieldErrors.name rơi đúng dưới ô này. Không có `required`: để API kiểm và trả câu lỗi thật.
+            <Field>: khung nhãn + ô + lỗi, viết ở cuối file này. */}
+        <Field label="Giá" error={fieldErrors.price}>
+          <input name="price" placeholder="Giá" type="number" step="0.01" className={INPUT} />
+        </Field>
+        {/* Ô Giá. type="number": bàn phím số trên điện thoại, chặn chữ "abc". step="0.01": trình duyệt
+            tự chặn "1.999" (3 số lẻ). "0" và "-1" thì cho qua → API trả 422 "greater than 0". */}
+        <Field label="Số lượng" error={fieldErrors.stock}>
+          <input name="stock" placeholder="Số lượng" type="number" step="1" className={INPUT} />
+        </Field>
+        {/* Ô Số lượng. step="1": chỉ số nguyên. "-1" vẫn qua → API trả 422. */}
+        <button
+          type="submit"
+          disabled={saving}
+          className="w-full rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
           {saving ? "Đang lưu..." : "Lưu"}
         </button>
-        {/* Nút gửi form.
-              disabled={saving}: đang lưu thì nút XÁM và KHÔNG bấm được (AC5). Đây là để admin THẤY
-                là đang chờ. Việc CHẶN thật sự là lockRef trong onSubmit, vì disabled chỉ có sau khi
-                vẽ lại (thử thật: 3 cú bấm liền nhau, chỉ có disabled → 3 món Pen).
-              {saving ? "Đang lưu..." : "Lưu"}: đổi chữ trên nút để admin biết đang chờ. */}
+        {/* disabled={saving}: đang lưu thì nút KHÔNG bấm được. Việc CHẶN thật là lockRef trong onSubmit
+              (disabled chỉ có sau khi vẽ lại; thử thật: 3 cú bấm liền, chỉ có disabled → 3 món Pen).
+            disabled:opacity-50: KHI nút bị khóa thì mờ đi một nửa (tiền tố "disabled:" = "khi bị khóa").
+            disabled:cursor-not-allowed: con trỏ chuột thành biển cấm.
+            {saving ? "Đang lưu..." : "Lưu"}: đổi chữ để admin biết đang chờ. */}
       </form>
-    </>
+    </div>
+  );
+}
+
+const INPUT =
+  "w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none";
+// Class chung cho 3 ô (giống Login.tsx): rộng hết, bo góc, viền xám, đang gõ thì viền + vòng sáng chàm.
+// Đặt ở cuối file vẫn dùng được ở trên: hàm onSubmit/JSX chỉ ĐỌC biến này lúc chạy, khi đó file
+//   đã được nạp xong.
+
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  // Component NHỎ chỉ dùng trong file này (không export): nhãn ở trên, ô ở giữa, lỗi ở dưới.
+  //   Có nó thì 3 ô ở trên không phải lặp lại cùng một khung 3 lần.
+  // label: chữ nhãn ("Tên"). error: câu lỗi 422 của ô này, hoặc undefined (dấu ? = không bắt buộc).
+  // children: thẻ <input> nằm giữa <Field> và </Field>.
+  return (
+    <label className="block space-y-1">
+      {/* <label> bọc cả ô: bấm vào chữ nhãn thì con trỏ nhảy vào ô. block: chiếm trọn một hàng.
+          space-y-1: nhãn / ô / lỗi cách nhau 4px. */}
+      <span className="text-sm font-medium text-slate-700">{label}</span>
+      {children}
+      {error && (
+        <small role="alert" className="block text-sm text-red-600">
+          {error}
+        </small>
+      )}
+      {/* Lỗi của ô, nếu có: "String should have at least 1 character". Chữ đỏ, ngay dưới ô.
+          role="alert": test E2E đếm được 3 lỗi khi cả 3 ô sai. block: tự xuống dòng riêng. */}
+    </label>
   );
 }
