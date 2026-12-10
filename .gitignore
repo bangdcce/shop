@@ -6,6 +6,9 @@ __pycache__/
 node_modules/
 dist/
 .env
+.env.*
+!.env.example
+# .env.* = mọi biến thể chứa bí mật (ví dụ .env.docker của OPS-1). Riêng .env.example (chỉ có tên biến) vẫn được commit.
 test-results/
 playwright-report/
 
