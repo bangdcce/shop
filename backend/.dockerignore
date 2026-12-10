@@ -1,0 +1,20 @@
+# Bí mật: không bao giờ vào image (ai có image là đọc được bằng `cat`).
+.env
+.env.*
+!.env.example
+# Dòng trên: dấu ! = "trừ ra". .env.example chỉ có TÊN biến, không có bí mật, nên cho vào.
+
+# Thư viện đã cài cho WINDOWS. Hộp là Linux, dùng không được, còn làm uv báo lỗi.
+.venv
+
+# Rác do Python và pytest tự tạo khi chạy trên máy bạn.
+__pycache__
+.pytest_cache
+
+# Test: production không chạy test, bỏ đi cho hộp nhẹ.
+tests
+.hypothesis
+
+# Chính các file cấu hình Docker: hộp đang chạy không cần.
+Dockerfile
+.dockerignore
