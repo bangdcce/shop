@@ -1,5 +1,7 @@
 # Shop
 
+[![CI](https://github.com/bangdcce/shop/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bangdcce/shop/actions/workflows/ci.yml)
+
 An e-commerce web app: FastAPI (Python) backend, React + TypeScript frontend, tests with pytest and Playwright.
 
 ## Live
@@ -24,6 +26,18 @@ Docs page: http://127.0.0.1:8000/docs
 
 ```powershell
 cd backend
+uv run pytest -q
+```
+
+## CI (GitHub Actions)
+
+- On every push to `main` / `feature/*` and every pull request, `.github/workflows/ci.yml` starts a clean Ubuntu machine with a PostgreSQL 17 service, runs `uv sync`, then **ruff** (lint) and **pytest** (43 tests). Only fake secrets are used there.
+- `main` is protected by a ruleset: changes come only through a pull request, and the `test` check must be green before merge.
+- Run the same checks locally before you push:
+
+```powershell
+cd backend
+uv run ruff check .
 uv run pytest -q
 ```
 
