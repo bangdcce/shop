@@ -19,10 +19,13 @@
 # =====================================================================================
 
 from decimal import Decimal
-# Decimal: số thập phân CHÍNH XÁC, dùng cho tiền. float thì 0.1 + 0.2 = 0.30000000000000004.
-from sqlmodel import SQLModel, Field
+
 # SQLModel: class gốc cho bảng. Field: khai báo luật cho từng cột (khóa chính, độ dài, >0...).
 from pydantic import BaseModel, EmailStr
+
+# Decimal: số thập phân CHÍNH XÁC, dùng cho tiền. float thì 0.1 + 0.2 = 0.30000000000000004.
+from sqlmodel import Field, SQLModel
+
 # BaseModel: class gốc cho dữ liệu đi qua mạng. EmailStr: kiểu chữ PHẢI là email hợp lệ.
 
 

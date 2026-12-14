@@ -13,8 +13,10 @@ Playwright gọi file này tự động (e2e/global-setup.ts). Chạy tay:  uv r
 # =====================================================================================
 
 import os
+
 # os.environ: biến môi trường của tiến trình này (đọc và ghi được).
 from dotenv import dotenv_values
+
 # Đọc file .env thành dict, KHÔNG nạp vào môi trường (để không vô tình lấy DATABASE_URL của shop_dev).
 
 test_url = os.environ.get("TEST_DATABASE_URL") or dotenv_values(".env").get("TEST_DATABASE_URL")
@@ -27,16 +29,20 @@ os.environ["DATABASE_URL"] = test_url
 # GHI ĐÈ trước khi import app.*: config.py đọc DATABASE_URL lúc được import, biến môi trường thắng .env.
 #   Vì vậy 3 dòng import bên dưới PHẢI nằm sau dòng này (đặt lên đầu file là lại trỏ vào shop_dev).
 
-from alembic import command  # noqa: E402
-# Alembic: công cụ tạo/cập nhật bảng (migration). E402 = "import không ở đầu file", cố ý (xem trên).
-from alembic.config import Config  # noqa: E402
-# Đọc alembic.ini để biết thư mục migrations.
-from sqlalchemy import text  # noqa: E402
-# text("..."): viết câu SQL thô.
+from alembic import command
 
-from app.db import engine  # noqa: E402
+# Alembic: công cụ tạo/cập nhật bảng (migration). E402 = "import không ở đầu file", cố ý (xem trên).
+from alembic.config import Config
+
+# Đọc alembic.ini để biết thư mục migrations.
+from sqlalchemy import text
+
+# text("..."): viết câu SQL thô.
+from app.db import engine
+
 # Engine đã trỏ vào shop_test nhờ dòng ghi đè ở trên.
-from app.seed import seed, seed_admin  # noqa: E402
+from app.seed import seed, seed_admin
+
 # Hai hàm đổ dữ liệu mẫu của seed.py.
 
 command.upgrade(Config("alembic.ini"), "head")

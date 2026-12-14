@@ -19,23 +19,32 @@
 #   → hàm me() nhận User đó
 # =====================================================================================
 
-from app.config import settings
-# Lấy secret_key và token_minutes từ .env.
-from app.db import SessionDep
-# Để tìm user trong database.
-from app.models import User
 # Bảng User.
-from datetime import datetime, UTC, timedelta
-# datetime.now(UTC): giờ hiện tại theo giờ quốc tế. timedelta: một khoảng thời gian (60 phút).
-import jwt
+from datetime import UTC, datetime, timedelta
+
 # Thư viện PyJWT: tạo và kiểm token JWT.
 from typing import Annotated
+
+# datetime.now(UTC): giờ hiện tại theo giờ quốc tế. timedelta: một khoảng thời gian (60 phút).
+import jwt
+
 # Gắn thông tin thêm vào kiểu (FastAPI đọc).
 from fastapi import Depends, HTTPException
+
 # Depends: FastAPI tự gọi hàm phụ thuộc. HTTPException: ném ra thì FastAPI trả mã lỗi + {"detail": ...}.
 from fastapi.security import OAuth2PasswordBearer
+
 # Công cụ đọc header "Authorization: Bearer ...".
 from pwdlib import PasswordHash
+
+from app.config import settings
+
+# Lấy secret_key và token_minutes từ .env.
+from app.db import SessionDep
+
+# Để tìm user trong database.
+from app.models import User
+
 # Thư viện băm mật khẩu.
 
 password_hash = PasswordHash.recommended()

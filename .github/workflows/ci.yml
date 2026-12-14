@@ -1,0 +1,33 @@
+name: CI
+on:
+  push:
+    branches: ["main", "feature/*"] # những branch nào? (gợi ý: tất cả, hay chỉ main + feature/*?)
+  pull_request:
+
+jobs:
+  test: # tên job = tên status check sẽ chọn ở bước 6
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: shop
+          POSTGRES_PASSWORD: password123 # mật khẩu GIẢ, chỉ sống trong máy CI
+          POSTGRES_DB: shop_test # tên database test
+        ports: ["5432:5432"]
+        options: >- # đợi PostgreSQL sẵn sàng rồi mới chạy step
+          --health-cmd "pg_isready -U shop" --health-interval 5s --health-timeout 5s --health-retries 10
+    env: # biến cho MỌI step trong job
+      TEST_DATABASE_URL: postgresql+psycopg://shop:password123@127.0.0.1:5432/shop_test # ghép từ user / mật khẩu / tên db ở trên, host 127.0.0.1
+      SECRET_KEY: ci-fake-secret-key-0123456789-abcdefghij # GIẢ, ≥ 32 ký tự (xem mục Tech Lead, số 2)
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: ci-fake-admin-pass
+    defaults:
+      run:
+        working-directory: backend # các lệnh run chạy ở thư mục nào?
+    steps:
+      - uses: actions/checkout@v7 # tra version mới nhất trên GitHub Marketplace
+      - uses: astral-sh/setup-uv@v10.4.2 # cài uv (tra version mới nhất)
+      - run: uv sync # cài thư viện, gồm cả nhóm dev
+      - run: uv run ruff check . # lint
+      - run: uv run pytest -v # test

@@ -10,18 +10,22 @@ Safe to run many times: it only adds products when the table is empty (idempoten
 # =====================================================================================
 
 from decimal import Decimal
+
 # Số tiền chính xác.
-
 from sqlmodel import Session, select
-# Session: phiên database. select: tạo câu SELECT.
 
-from app.db import engine
-# Dùng thẳng engine (không qua FastAPI), vì file này chạy riêng, không có yêu cầu HTTP nào.
-from app.models import Product, User
 # Hai bảng cần đổ dữ liệu.
 from app.config import settings
+
+# Session: phiên database. select: tạo câu SELECT.
+from app.db import engine
+
+# Dùng thẳng engine (không qua FastAPI), vì file này chạy riêng, không có yêu cầu HTTP nào.
+from app.models import Product, User
+
 # Lấy admin_email / admin_password từ .env.
 from app.security import password_hash
+
 # Để băm mật khẩu admin trước khi lưu.
 
 
