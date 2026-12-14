@@ -10,6 +10,7 @@
 # =====================================================================================
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
 # pydantic_settings: thư viện tự đọc biến môi trường / file .env rồi đổ vào một class.
 
 
