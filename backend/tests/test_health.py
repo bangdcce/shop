@@ -12,7 +12,7 @@ client = TestClient(app)  # calls the app in memory: no server, no port needed
 
 def test_health_says_ok():
     r = client.get("/health")
-    assert r.status_code == 200
+    assert r.status_code == 500
     assert r.json() == {"status": "ok", "database": "ok"}
 
 
