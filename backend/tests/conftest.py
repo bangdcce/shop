@@ -1,4 +1,5 @@
 import os
+
 from dotenv import dotenv_values
 
 test_url = os.environ.get("TEST_DATABASE_URL") or dotenv_values(".env").get(
@@ -13,15 +14,13 @@ os.environ["DATABASE_URL"] = test_url
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import text
-
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from app.config import settings
 from app.db import engine
 from app.main import app
 from app.seed import seed, seed_admin
-
 
 client = TestClient(app)
 

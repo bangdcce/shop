@@ -6,21 +6,25 @@
 # Frontend: Login.tsx gọi /auth/login (qua api.ts login()), App.tsx gọi /auth/me.
 # =====================================================================================
 
-from sqlmodel import select
-# select: tạo câu SQL SELECT.
-
-from app.db import SessionDep
-# Phiên database cho mỗi yêu cầu.
-from app.models import User, UserIn, UserOut, Token
-# User = bảng. UserIn / UserOut / Token = hình dạng JSON vào/ra (xem models.py).
-from app.security import CurrentUser, create_token, password_hash
 # CurrentUser: "người đang đăng nhập". create_token: tạo JWT. password_hash: băm / kiểm mật khẩu.
 from typing import Annotated
-# Gắn thông tin thêm vào kiểu.
 
+# Gắn thông tin thêm vào kiểu.
 from fastapi import APIRouter, Depends, HTTPException
+
 # APIRouter: một nhóm đường dẫn, main.py gắn vào app bằng include_router.
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlmodel import select
+
+# select: tạo câu SQL SELECT.
+from app.db import SessionDep
+
+# Phiên database cho mỗi yêu cầu.
+from app.models import Token, User, UserIn, UserOut
+
+# User = bảng. UserIn / UserOut / Token = hình dạng JSON vào/ra (xem models.py).
+from app.security import CurrentUser, create_token, password_hash
+
 # Class đọc body kiểu FORM gồm username + password, theo chuẩn OAuth2.
 
 router = APIRouter(prefix="/auth", tags=["auth"])

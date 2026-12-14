@@ -1,10 +1,15 @@
 from fastapi.testclient import TestClient
-from app.main import app
-from sqlmodel import Session  # thêm ở đầu file
+from sqlmodel import (
+    Session,  # thêm ở đầu file
+    select,  # thêm vào dòng import sqlmodel ở đầu file
+)
+
 from app.db import engine  # thêm ở đầu file
-from app.models import Product  # thêm ở đầu file
-from sqlmodel import select  # thêm vào dòng import sqlmodel ở đầu file
-from app.models import User  # thêm User vào dòng import models
+from app.main import app
+from app.models import (
+    Product,  # thêm ở đầu file
+    User,  # thêm User vào dòng import models
+)
 from app.seed import seed_admin  # thêm ở đầu file
 
 client = TestClient(app)

@@ -12,15 +12,19 @@ Chạy (trong thư mục backend):  uv run python -m scripts.set_admin_password
 # =====================================================================================
 
 from sqlmodel import Session, select
-# Session: phiên làm việc với database. select: tạo câu SELECT.
 
+# Session: phiên làm việc với database. select: tạo câu SELECT.
 from app.config import settings
+
 # settings.admin_email / settings.admin_password: đọc từ .env (hoặc biến môi trường).
 from app.db import engine
+
 # Engine: "đường ống" tới database theo DATABASE_URL.
 from app.models import User
+
 # Bảng user.
 from app.security import password_hash
+
 # Cùng bộ băm với lúc đăng nhập, nên đăng nhập kiểm được mật khẩu mới.
 
 print(f"database: {engine.url.host}/{engine.url.database}")

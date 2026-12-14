@@ -3,6 +3,7 @@ Arrange (data) -> Act (call the API) -> Assert (check status AND body)."""
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, create_engine
+
 from app.db import get_session
 from app.main import app
 

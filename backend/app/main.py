@@ -25,16 +25,22 @@
 # =====================================================================================
 
 from fastapi import FastAPI
+
 # Lấy class FastAPI: tạo ra "ứng dụng web".
 from fastapi.middleware.cors import CORSMiddleware
+
 # CORSMiddleware: phần cho phép trang ở địa chỉ KHÁC (localhost:5173) gọi API này (xem dưới).
 from sqlmodel import select
+
 # select: hàm tạo câu SQL SELECT bằng Python (dùng ở /health).
 from app.config import settings
+
 # settings: các giá trị đọc từ file .env (địa chỉ database, khóa bí mật, CORS_ORIGINS...).
 from app.db import SessionDep
+
 # SessionDep: "cho tôi một phiên làm việc với database" (giải thích trong db.py).
 from app.routes import auth, products
+
 # Hai file chứa các đường dẫn: routes/auth.py và routes/products.py.
 
 app = FastAPI(title="Shop API", version="0.1.0")

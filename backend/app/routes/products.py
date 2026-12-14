@@ -12,17 +12,23 @@
 #   - kiểu Depends (SessionDep, AdminUser)   → FastAPI tự tạo
 # =====================================================================================
 
-from fastapi import APIRouter, HTTPException
-# APIRouter: nhóm đường dẫn. HTTPException: ném ra để trả mã lỗi.
-from sqlmodel import select
 # Tạo câu SELECT.
 from decimal import Decimal
+
+from fastapi import APIRouter, HTTPException
+
+# APIRouter: nhóm đường dẫn. HTTPException: ném ra để trả mã lỗi.
+from sqlmodel import select
+
 # Số tiền chính xác.
 from app.db import SessionDep
+
 # Phiên database.
 from app.models import Product, ProductIn
+
 # Product = bảng; ProductIn = JSON admin gửi lên.
 from app.security import AdminUser
+
 # "Người gọi phải là admin".
 
 router = APIRouter(prefix="/products", tags=["products"])

@@ -1,7 +1,8 @@
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
-from hypothesis import HealthCheck, assume, given, settings, strategies as st
+from hypothesis import HealthCheck, assume, given, settings
+from hypothesis import strategies as st
 from sqlalchemy import text
 from sqlmodel import Session
 

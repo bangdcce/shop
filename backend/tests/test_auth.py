@@ -3,11 +3,11 @@ import time
 import jwt
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from app.config import settings
 from app.db import engine
 from app.main import app
-from sqlalchemy import text
 
 AN = {"email": "an@example.com", "password": "an-pass-123"}
 

@@ -7,12 +7,16 @@
 # =====================================================================================
 
 from typing import Annotated
+
 # Annotated[Kiểu, thông_tin_thêm]: gắn thêm thông tin vào một kiểu. FastAPI đọc phần thêm đó.
 from fastapi import Depends
+
 # Depends: cơ chế "tiêm phụ thuộc" (dependency injection) của FastAPI (giống @Autowired của Spring).
 from sqlmodel import Session, create_engine
+
 # Session: một phiên làm việc với database. create_engine: tạo "nhà máy" kết nối.
 from app.config import settings
+
 # Để lấy settings.database_url từ .env.
 
 engine = create_engine(settings.database_url, pool_pre_ping=True)
