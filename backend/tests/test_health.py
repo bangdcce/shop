@@ -12,7 +12,7 @@ client = TestClient(app)  # calls the app in memory: no server, no port needed
 
 def test_health_says_ok():
     r = client.get("/health")
-    assert r.status_code == 200
+    assert r.status_code == 201  # DEMO: cố tình sai để CI đỏ (OPS-3 AC6), không merge
     assert r.json() == {"status": "ok", "database": "ok"}
 
 
