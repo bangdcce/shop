@@ -27,12 +27,16 @@ Docs page: http://127.0.0.1:8000/docs
 ```powershell
 cd backend
 uv run pytest -q
+cd ../e2e
+npx playwright test
 ```
 
 ## CI (GitHub Actions)
 
 - On every push to `main` / `feature/*` and every pull request, `.github/workflows/ci.yml` starts a clean Ubuntu machine with a PostgreSQL 17 service, runs `uv sync`, then **ruff** (lint) and **pytest** (43 tests). Only fake secrets are used there.
-- `main` is protected by a ruleset: changes come only through a pull request, and the `test` check must be green before merge.
+- A second job, **`e2e`**, runs after `test` is green (`needs: test`) on its own clean machine: PostgreSQL 17 service, `uv sync`, `npm ci` in `frontend/` and `e2e/`, Chromium via `npx playwright install --with-deps chromium`, then the 13 Playwright tests against FastAPI :8001 + Vite :5174. `TEST_DATABASE_URL` comes from the job's `env:` (there is no `backend/.env` in CI).
+- When `e2e` fails, the run page has an artifact **`playwright-report`** (HTML report + traces). Download it and open a trace with `npx playwright show-trace <path>/trace.zip`.
+- `main` is protected by a ruleset: changes come only through a pull request, and the `test` and `e2e` checks must be green before merge.
 - Run the same checks locally before you push:
 
 ```powershell
