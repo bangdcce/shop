@@ -17,7 +17,7 @@ test("địa chỉ lạ hiện 'Trang không tồn tại'", async ({ page }) => 
   //   một TAB trình duyệt mới tinh cho riêng test này (không dính cookie/localStorage của test khác).
   await page.goto("/abc-xyz");
   // Mở http://localhost:5174/abc-xyz (baseURL trong config + đường dẫn). await = chờ trang tải xong.
-  await expect(page.getByText("Trang không tồn tại")).toBeVisible();
+  await expect(page.getByText("Trang KHÔNG CÓ (DEMO đỏ)")).toBeVisible();
   // getByText: tìm phần tử có đúng chữ này. toBeVisible: phải HIỆN trên màn hình.
   // expect của Playwright TỰ CHỜ (mặc định tới 5 giây) cho tới khi đúng. Vì vậy không cần sleep:
   //   React vẽ chậm một chút cũng không làm test đỏ.
