@@ -11,7 +11,7 @@
 //     vào đó là rác nằm trong cửa hàng thật.
 // =====================================================================================
 
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 // Đọc file thành chữ (để đọc backend/.env).
 import { parseEnv } from "node:util";
 // parseEnv (có sẵn trong Node 21+): đổi chữ dạng "A=1\nB=2" thành object { A: "1", B: "2" }.
@@ -19,14 +19,24 @@ import { parseEnv } from "node:util";
 import { defineConfig, devices } from "@playwright/test";
 // defineConfig: khai báo cấu hình (VS Code gợi ý được từng ô). devices: cấu hình máy có sẵn (Desktop Chrome...).
 
-const backendEnv = parseEnv(readFileSync("../backend/.env", "utf8"));
-// Đọc backend/.env (đường dẫn tính từ thư mục e2e/). File này gitignored, máy ai người nấy có.
-const TEST_DATABASE_URL = backendEnv.TEST_DATABASE_URL;
-// Chỉ lấy đúng một dòng: địa chỉ shop_test trên máy (127.0.0.1).
-if (!TEST_DATABASE_URL) throw new Error("Thiếu TEST_DATABASE_URL trong backend/.env");
+const fromProcess = process.env.TEST_DATABASE_URL;
+// Đọc biến môi trường để lấy database URL
+const fromFile = existsSync("../backend/.env")
+  ? parseEnv(readFileSync("../backend/.env", "utf8")).TEST_DATABASE_URL
+  : undefined;
+// Đọc biến database URL từ file nếu có file tồn tại và biến không bị rỗng
+export const TEST_DATABASE_URL = fromProcess ?? fromFile;
+// Nếu có biến môi trường từ máy thì lấy không có thì lấy trong file
+if (!TEST_DATABASE_URL)
+  throw new Error(
+    "Thiếu TEST_DATABASE_URL (biến môi trường hoặc backend/.env)",
+  );
 // Không có thì dừng ngay, không chạy nhầm vào database khác.
 
-export const E2E_ADMIN = { email: "e2e-admin@shopdemo.vn", password: "e2e-admin-pass-123" };
+export const E2E_ADMIN = {
+  email: "e2e-admin@shopdemo.vn",
+  password: "e2e-admin-pass-123",
+};
 // Tài khoản admin CHỈ tồn tại trong shop_test, do bước reset tạo ra. Không phải admin thật.
 //   Ghi thẳng trong code được, vì nó chỉ mở được database test trên máy bạn (giống "cus-pass-123"
 //   trong tests/conftest.py). `export`: file test import để đăng nhập.
@@ -50,7 +60,7 @@ export default defineConfig({
   //   thêm hàng đúng lúc test B đang đếm danh sách → lúc xanh lúc đỏ.
   globalSetup: "./global-setup.ts",
   // Chạy MỘT lần trước mọi test: reset shop_test.
-  reporter: "list",
+  reporter: [["list"], ["html", { open: "never" }]],
   // In từng test ra terminal: ✓ tên test (thời gian).
   use: {
     baseURL: "http://localhost:5174",
@@ -75,7 +85,8 @@ export default defineConfig({
       // Chờ tối đa 120 giây (120_000 mili giây; dấu _ chỉ để dễ đọc).
     },
     {
-      command: "npm run dev --prefix ../frontend -- --port 5174 --strictPort --bypass-lock",
+      command:
+        "npm run dev --prefix ../frontend -- --port 5174 --strictPort --bypass-lock",
       // Bật Vite của frontend ở cổng 5174. `--` = phần sau đưa thẳng cho vite.
       // --bypass-lock: cho phép chạy CÙNG LÚC với `npm run dev` (5173) của bạn. Thiếu nó thì Vite báo
       //   "Found another Vite dev process" (lỗi bạn đã gặp).

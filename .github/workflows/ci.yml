@@ -31,3 +31,46 @@ jobs:
       - run: uv sync # cài thư viện, gồm cả nhóm dev
       - run: uv run ruff check . # lint
       - run: uv run pytest -v # test
+
+  e2e:
+    needs: test # K3: chờ job nào XANH trước? (tên job trong ci.yml của bạn)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: shop
+          POSTGRES_PASSWORD: password123 # mật khẩu GIẢ, chỉ sống trong máy CI
+          POSTGRES_DB: shop_test # tên database test
+        ports: ["5432:5432"]
+        options: >- # đợi PostgreSQL sẵn sàng rồi mới chạy step
+          --health-cmd "pg_isready -U shop" --health-interval 5s --health-timeout 5s --health-retries 10
+    env: # biến cho MỌI step trong job
+      TEST_DATABASE_URL: postgresql+psycopg://shop:password123@127.0.0.1:5432/shop_test # ghép từ user / mật khẩu / tên db ở trên, host 127.0.0.1
+      SECRET_KEY: ci-fake-secret-key-0123456789-abcdefghij # GIẢ, ≥ 32 ký tự (xem mục Tech Lead, số 2)
+      ADMIN_EMAIL: admin@example.com
+      ADMIN_PASSWORD: ci-fake-admin-pass
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # không có tag ngắn v10 (bài học OPS-3)
+      - run: uv sync # thư viện Python để webServer chạy được uvicorn
+        working-directory: backend
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24 # K3 demo: cùng bản lớn với máy bạn
+      - run: npm ci # K4
+        working-directory: frontend # webServer 2 chạy "npm run dev --prefix ../frontend"
+      - run: npm ci # K4
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium # K5
+        working-directory: e2e
+      - run: npx playwright test # K2: lệnh chạy toàn bộ E2E (đúng lệnh bạn gõ ở máy)
+        working-directory: e2e
+      - if: failure() # K6: chỉ chạy khi có step trên đỏ
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
