@@ -26,7 +26,10 @@ async function dangNhap(page: Page, email: string, matKhau: string) {
   //   đương nhiên chưa có → test xanh GIẢ (qua dù app có lỗi cho khách thấy link).
 }
 
-test("khách không thấy link thêm hàng, gõ thẳng địa chỉ cũng bị chặn", async ({ page, request }) => {
+test("khách không thấy link thêm hàng, gõ thẳng địa chỉ cũng bị chặn", async ({
+  page,
+  request,
+}) => {
   // ({ page, request }): xin 2 công cụ từ Playwright (destructuring lấy 2 ô).
   //   request = công cụ gọi THẲNG API bằng HTTP, không mở trang. Playwright chỉ tạo nó khi bạn xin.
   // AC7.
@@ -51,12 +54,16 @@ test("khách không thấy link thêm hàng, gõ thẳng địa chỉ cũng bị
 
   await dangNhap(page, email, "khach-pass-123");
   // Đăng nhập bằng giao diện. Hàm đã chờ lời chào → App chắc chắn biết đây là khách.
-  await expect(page.getByRole("link", { name: "Thêm sản phẩm" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Thêm sản phẩm" })).toHaveCount(
+    0,
+  );
   // toHaveCount(0): KHÔNG có phần tử nào như vậy. Kiểm SAU khi chắc đã đăng nhập (xem hàm trên).
 
   await page.goto("/admin/products/new");
   // Khách cố gõ thẳng địa chỉ trang admin (ẩn link không phải là bảo mật, phải chặn cả đường này).
-  await expect(page.getByRole("alert")).toHaveText("Bạn không có quyền thêm sản phẩm");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Bạn không có quyền thêm sản phẩm",
+  );
   // Bị chặn với câu rõ ràng.
   await expect(page.getByPlaceholder("Tên")).toHaveCount(0);
   // Và form KHÔNG được vẽ (không có ô "Tên").
@@ -74,9 +81,17 @@ test("admin nhập sai thấy 3 lỗi đúng ô, sửa lại thì lưu được 
   // Bấm link trên header (chỉ admin thấy). Bấm như người thật, không goto thẳng.
   await expect(page).toHaveURL("/admin/products/new");
   // Đã vào đúng trang.
+  await expect(
+    page.getByRole("heading", { name: "Thêm sản phẩm" }),
+  ).toBeVisible();
+  // Chờ tiêu đề <h1>Thêm sản phẩm</h1> của FORM hiện ra. URL đổi chưa chắc trang đã vẽ xong:
+  //   trên CI (máy chậm) có lúc URL đã mới mà màn hình vẫn là trang danh sách. await expect(page).toHaveURL("/admin/products/new");
+  // Đã vào đúng trang.
 
   const oTen = page.getByPlaceholder("Tên");
-  const oGia = page.getByPlaceholder("Giá");
+  const oGia = page.getByPlaceholder("Giá", { exact: true });
+  // exact: true = placeholder phải ĐÚNG BẰNG "Giá". Không có nó thì "Giá từ", "Giá đến"
+  //   (ô lọc ở trang danh sách) cũng khớp vì chúng CHỨA chữ "Giá" → lỗi strict mode trên CI.
   const oSoLuong = page.getByPlaceholder("Số lượng");
   const nutLuu = page.getByRole("button", { name: "Lưu" });
   // 4 locator lưu vào biến vì dùng 2 lượt (nhập sai, nhập đúng). Nhắc lại: chưa tìm gì ở đây.
@@ -121,7 +136,9 @@ test("admin nhập sai thấy 3 lỗi đúng ô, sửa lại thì lưu được 
 
   await page.getByRole("link", { name: "← Về danh sách" }).click();
   // Về danh sách bằng link trên trang (như khách thật).
-  await expect(page.getByRole("listitem").filter({ hasText: ten })).toContainText("99.00");
+  await expect(
+    page.getByRole("listitem").filter({ hasText: ten }),
+  ).toContainText("99.00");
   // CÚ PHÁP .filter({ hasText }): trong mọi <li>, chỉ giữ <li> có chứa tên món này.
   // Món mới có trong danh sách, đúng giá.
 });
