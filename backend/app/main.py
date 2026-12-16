@@ -23,6 +23,7 @@
 #   - Backend chạy trên máy của mình: giữ bí mật (.env), kiểm quyền (admin hay không), kiểm dữ
 #     liệu (giá phải > 0), rồi mới đụng tới database.
 # =====================================================================================
+import os
 
 from fastapi import FastAPI
 
@@ -42,6 +43,7 @@ from app.db import SessionDep
 from app.routes import auth, products
 
 # Hai file chứa các đường dẫn: routes/auth.py và routes/products.py.
+
 
 app = FastAPI(title="Shop API", version="0.1.0")
 # Tạo ứng dụng. title/version hiện ở trang http://127.0.0.1:8000/docs (trang thử API tự sinh).
@@ -85,7 +87,13 @@ def health(session: SessionDep):
     # Hỏi database câu rẻ nhất: SELECT 1. Database tắt → câu này ném lỗi → FastAPI trả 500.
     #   Nhờ vậy /health trả ok nghĩa là CẢ API lẫn database đều sống. Render dùng đường này để
     #   biết app còn sống không.
-    return {"status": "ok", "database": "ok"}
+    return {
+        "status": "ok",
+        "database": "ok",
+        "commit": os.environ.get("RENDER_GIT_COMMIT", "local"),
+        # Render tự đặt RENDER_GIT_COMMIT = mã commit đang chạy.
+        # Máy bạn và máy CI không có biến này → .get trả giá trị mặc định "local".
+    }
     # Trả dict Python. FastAPI tự đổi thành JSON: {"status":"ok","database":"ok"}, mã 200.
 
 
