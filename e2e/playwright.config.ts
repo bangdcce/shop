@@ -17,7 +17,9 @@ import { parseEnv } from "node:util";
 // parseEnv (có sẵn trong Node 21+): đổi chữ dạng "A=1\nB=2" thành object { A: "1", B: "2" }.
 //   Chỉ ĐỌC, không nạp vào môi trường → không vô tình mang DATABASE_URL (Neon) sang.
 import { defineConfig, devices } from "@playwright/test";
-// defineConfig: khai báo cấu hình (VS Code gợi ý được từng ô). devices: cấu hình máy có sẵn (Desktop Chrome...).
+// Giống dòng đầu của playwright.config.ts. KHÔNG import gì từ playwright.config.ts:
+//   import file đó là chạy luôn dòng đòi TEST_DATABASE_URL → smoke chết.
+const WEB_URL = process.env.WEB_URL;
 
 const fromProcess = process.env.TEST_DATABASE_URL;
 // Đọc biến môi trường để lấy database URL
