@@ -74,3 +74,62 @@ jobs:
           path: |
             e2e/playwright-report/
             e2e/test-results/
+  deploy:
+    needs: [test, e2e]
+    # Chỉ chạy khi CẢ test và e2e xanh.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Chỉ chạy khi có push vào main, tức là lúc vừa merge. Trên PR thì bị skipped (màu xám).
+    runs-on: ubuntu-latest
+    concurrency: production
+    # 2 lần merge sát nhau → lần sau đợi lần trước xong, không deploy chồng lên nhau.
+    steps:
+      - name: Gọi deploy hook của Render
+        run: curl -fsS -X POST "$HOOK" > /dev/null
+        # curl gửi request POST vào URL hook = "bấm nút Manual Deploy" thay bạn.
+        # -f: Render trả lỗi (404...) thì step ĐỎ. -sS: không in thanh tiến trình, nhưng vẫn in lỗi.
+        # > /dev/null: bỏ phần chữ Render trả về, không in ra log.
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          # GitHub lấy URL trong ngăn Secrets (Việc 3), đặt vào biến môi trường HOOK của step này.
+
+  smoke:
+    needs: deploy
+    # Chạy sau deploy. Trên PR, deploy bị skipped thì smoke cũng skipped theo.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Quá 15 phút thì GitHub dừng job và báo đỏ. Phải lớn hơn 10 phút của vòng chờ bên dưới.
+    env:
+      API_URL: https://shop-api-0i0n.onrender.com
+      WEB_URL: https://shop-delta-ruddy-86.vercel.app
+      # Địa chỉ công khai, không phải bí mật. WEB_URL chính là biến smoke config đọc (Việc 2).
+    steps:
+      - uses: actions/checkout@v7
+        # Lấy code về máy CI (cần thư mục e2e/).
+
+      - name: Chờ Render chạy đúng commit vừa merge
+        run: |
+          for i in $(seq 1 40); do
+            GOT=$(curl -s "$API_URL/health" | python3 -c "import sys, json; print(json.load(sys.stdin).get('commit', ''))" 2>/dev/null || true)
+            echo "lần $i: Render đang chạy '$GOT', cần '$GITHUB_SHA'"
+            if [ "$GOT" = "$GITHUB_SHA" ]; then
+              echo "Bản mới đã lên"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Hết giờ: sau 10 phút Render vẫn chưa chạy commit $GITHUB_SHA"
+          exit 1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - run: npm ci
+        working-directory: e2e
+
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+
+      - name: Smoke test vào production (chỉ đọc)
+        run: npx playwright test --config=playwright.smoke.config.ts
+        working-directory: e2e
