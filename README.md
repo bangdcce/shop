@@ -69,6 +69,25 @@ Then open http://127.0.0.1:8003/health.
 - `.env.docker` is git-ignored and never copied into the image (`.dockerignore`): config and secrets go in at run time, so the same image runs anywhere.
 - The image is based on `python:3.14-slim`, runs as the non-root user `app`, and is about 515 MB.
 
+## Run with Docker Compose
+
+One command starts the whole shop on your machine: `db` (PostgreSQL 17), `api` and `web`. You only need Docker Desktop; nothing is installed on Windows. Stop `npm run dev` and any local `uvicorn` first (they hold ports 5173 and 8000).
+
+```powershell
+docker compose up -d --build
+docker compose run --rm api /app/.venv/bin/alembic upgrade head
+docker compose run --rm api /app/.venv/bin/python -m app.seed
+```
+
+Then open http://localhost:5173 (use `localhost`, not `127.0.0.1`: the API only allows the origin `http://localhost:5173`). API: http://127.0.0.1:8000/health.
+
+- The two `run --rm` lines are needed only the first time, or after `down -v`: a new database has no tables, so `/products` returns 500 until you migrate.
+- `docker compose down` removes the containers and keeps the data (volume `dbdata`). `docker compose down -v` also deletes the volume, so all data is gone.
+- After you change backend or frontend code, run `docker compose up -d --build` again: containers run a copy of the code made at build time.
+- `api` reads `backend/.env` (`SECRET_KEY`, admin account); compose overrides only `DATABASE_URL` so it points to the service `db`. Your `.env` stays as it is for local `uvicorn`.
+- Ports are published only on `127.0.0.1` (`8000` api, `5173` web). `db` has no published port: only `api` can reach it, and it never clashes with PostgreSQL on Windows (5432).
+- `web` is built in 2 stages (`frontend/Dockerfile`): Node 24 runs `npm run build` with `VITE_API_URL=http://127.0.0.1:8000`, then `nginx:1.29-alpine` serves `dist` (image about 93 MB). `frontend/nginx.conf` sends unknown paths to `index.html`, so F5 on `/products/2` works.
+
 ## Folders
 
 ```
