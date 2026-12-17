@@ -1,0 +1,66 @@
+services:
+  # Danh sách các "hộp" (container) của hệ thống. Mỗi mục bên dưới = 1 service.
+  db:
+    # Service tên "db". Tên này cũng là TÊN MÁY trong mạng riêng: api gọi "db" là tới đây.
+    image:
+      postgres:17
+      # Dùng image PostgreSQL 17 có sẵn trên Docker Hub (giống bản Neon và bản CI đang dùng).
+    environment:
+      # Biến môi trường cho hộp db. Image postgres đọc 3 biến này LẦN ĐẦU chạy để tạo sẵn:
+      POSTGRES_USER: shop
+      # tài khoản tên "shop"
+      POSTGRES_PASSWORD: shop
+      # mật khẩu "shop". Chỉ dùng cho database tạm trong máy, cổng không mở ra ngoài (xem dưới).
+      POSTGRES_DB: shop
+      # một database tên "shop"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      # Gắn volume "dbdata" vào thư mục mà PostgreSQL lưu dữ liệu.
+      # Xóa hộp db → dữ liệu vẫn nằm trong volume, lần sau dựng lại hộp là có lại
+    healthcheck:
+      # Cách Docker kiểm "db đã sẵn sàng chưa":
+      test: ["CMD-SHELL", "pg_isready -U shop -d shop"]
+      # chạy lệnh pg_isready trong hộp db: trả 0 = sẵn sàng nhận kết nối.
+      interval: 2s
+      # cứ 2 giây hỏi một lần
+      timeout: 3s
+      # mỗi lần hỏi chờ tối đa 3 giây
+      retries: 15
+      # hỏi tối đa 15 lần (khoảng 30 giây) mà vẫn chưa được thì báo "unhealthy"
+      # KHÔNG có "ports:" → PostgreSQL này KHÔNG mở cổng ra máy bạn.
+      # Chỉ các hộp trong cùng compose gọi được nó. Postgres trên Windows ở cổng 5432 không bị đụng.
+  api:
+    # Service tên "api": chính backend FastAPI của bạn.
+    build: ./backend
+    # Không lấy image có sẵn mà BUILD từ Dockerfile trong thư mục backend (Dockerfile của OPS-1).
+    env_file: ./backend/.env
+    # Đọc biến từ backend/.env của bạn (SECRET_KEY, ADMIN_EMAIL, ADMIN_PASSWORD...).
+    # Bí mật vẫn nằm trong .env (đã git-ignore), không chép vào compose.yaml.
+    environment:
+      DATABASE_URL: postgresql+psycopg://shop:shop@db:5432/shop
+      # Ghi ĐÈ DATABASE_URL trong .env: host là "db" (tên service ở trên), không phải 127.0.0.1.
+      # environment: luôn thắng env_file khi trùng tên biến.
+    ports:
+      - "127.0.0.1:8000:8000"
+      # Mở cửa: 127.0.0.1:8000 trên máy bạn → cổng 8000 trong hộp api.
+      # Ghi rõ 127.0.0.1 = chỉ máy bạn vào được, người cùng wifi không vào được.
+    depends_on:
+      db:
+        condition: service_healthy
+        # Chỉ khởi động api SAU KHI db báo healthy (pg_isready = 0).
+        # Thiếu dòng này: api có thể lên trước, gọi db đang khởi động → lỗi kết nối.
+  web:
+    # Service thứ 3: frontend.
+    build: ./frontend
+    # Build từ frontend/Dockerfile (Bước 1).
+    ports:
+      - "127.0.0.1:5173:80"
+      # Cửa 5173 trên Windows (chỉ máy bạn) → cổng 80 trong container, nơi nginx đang nghe.
+      # Chọn 5173 vì backend chỉ cho phép (CORS) trang web đến từ http://localhost:5173.
+    depends_on:
+      - api
+      # Bật web sau khi api đã bật (chỉ là thứ tự khởi động, không chờ api "khỏe").
+
+volumes:
+  dbdata:
+  # Khai báo volume "dbdata" mà db dùng ở trên. Docker tự tạo nếu chưa có.
