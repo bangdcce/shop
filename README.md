@@ -93,9 +93,13 @@ Then open http://localhost:5173 (use `localhost`, not `127.0.0.1`: the API only 
 ```
 backend/
   app/
-    main.py        builds the app, plugs in the routers
-    routes/        one file per area (products.py, auth.py, orders.py ...): HTTP only
-    (more folders come with the tickets: models, services, domain, db)
+    main.py        builds the app, plugs in the routers, turns AppError into HTTP errors
+    routes/        controller layer, one file per area (products, auth, orders): read HTTP, call a service
+    services/      business rules + database work (product_service, auth_service, order_service); no HTTP
+    models/        database tables, one file per area (product.py, user.py, order.py)
+    schemas/       JSON in/out shapes (DTOs): auth.py, product.py, order.py
+    errors.py      business errors (NotFound 404, Conflict 409 ...) that services raise
+    db.py, security.py, config.py, seed.py
   tests/           one test file per area
 docs/              architecture.md (why the code is organised this way), decisions.md
 ```
