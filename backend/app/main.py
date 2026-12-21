@@ -4,11 +4,14 @@
 # BỐI CẢNH: đây là điểm bắt đầu của BACKEND (phần chạy trên máy chủ, viết bằng Python).
 #
 #   Trình duyệt (frontend, JavaScript)  ──HTTP──>  uvicorn  ──>  FastAPI app (file này)
-#                                                                 ├─ routes/products.py  (/products...)
-#                                                                 └─ routes/auth.py      (/auth/...)
-#                                                                        │
-#                                                                        ▼ SQL qua db.py
-#                                                                   PostgreSQL (database)
+#     routes/    (controller) products.py, auth.py, orders.py : đọc HTTP, gọi service
+#        │
+#        ▼
+#     services/  (luật shop)  product_service, auth_service, order_service : kiểm luật, đọc/ghi DB
+#        │          dùng models/ (bảng) và schemas/ (JSON vào/ra)
+#        ▼ SQL qua db.py
+#     PostgreSQL (database)
+#   Service gặp lỗi nghiệp vụ thì ném AppError (errors.py); handler ở dưới đổi thành mã HTTP.
 #
 # Ai làm gì:
 #   - uvicorn: chương trình "nghe" ở cổng 8000. Nó nhận chữ HTTP thô từ mạng, đưa cho FastAPI,
@@ -25,10 +28,11 @@
 # =====================================================================================
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
-# Lấy class FastAPI: tạo ra "ứng dụng web".
+# Lấy class FastAPI: tạo ra "ứng dụng web". Request: thông tin một yêu cầu (handler lỗi cần).
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 # CORSMiddleware: phần cho phép trang ở địa chỉ KHÁC (localhost:5173) gọi API này (xem dưới).
 from sqlmodel import select
@@ -40,9 +44,12 @@ from app.config import settings
 from app.db import SessionDep
 
 # SessionDep: "cho tôi một phiên làm việc với database" (giải thích trong db.py).
+from app.errors import AppError
+
+# Lớp cha của mọi lỗi nghiệp vụ mà service ném ra.
 from app.routes import auth, orders, products
 
-# Hai file chứa các đường dẫn: routes/auth.py và routes/products.py.
+# Ba file chứa các đường dẫn: routes/auth.py, routes/products.py, routes/orders.py.
 
 
 app = FastAPI(title="Shop API", version="0.1.0")
@@ -54,7 +61,17 @@ app.include_router(auth.router)
 # Gắn mọi đường dẫn /auth/... (register, login, me).
 app.include_router(orders.router)
 # (SHOP-030) Gắn /orders: đặt hàng, xem đơn của tôi.
-# Gắn mọi đường dẫn /auth/... (register, login, me).
+
+
+@app.exception_handler(AppError)
+# Khi BẤT KỲ hàm nào (thường là service) ném AppError hoặc lớp con (NotFound, Conflict...),
+#   FastAPI không trả 500 mà gọi hàm này.
+def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+    # Ví dụ: Conflict("Not enough stock for Mug") → HTTP 409 {"detail": "Not enough stock for Mug"}.
+    # Cùng hình dạng {"detail": ...} như HTTPException → frontend và test không phải đổi gì.
+
+
 app.add_middleware(
     # middleware = lớp chạy TRƯỚC và SAU mọi yêu cầu. CORSMiddleware thêm header cho phép CORS.
     CORSMiddleware,
