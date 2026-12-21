@@ -40,7 +40,7 @@ from app.config import settings
 from app.db import SessionDep
 
 # SessionDep: "cho tôi một phiên làm việc với database" (giải thích trong db.py).
-from app.routes import auth, products
+from app.routes import auth, orders, products
 
 # Hai file chứa các đường dẫn: routes/auth.py và routes/products.py.
 
@@ -51,6 +51,9 @@ app.include_router(products.router)
 # Gắn mọi đường dẫn /products... của file routes/products.py vào app.
 #   Thiếu dòng này: GET /products trả 404, dù hàm vẫn nằm trong file.
 app.include_router(auth.router)
+# Gắn mọi đường dẫn /auth/... (register, login, me).
+app.include_router(orders.router)
+# (SHOP-030) Gắn /orders: đặt hàng, xem đơn của tôi.
 # Gắn mọi đường dẫn /auth/... (register, login, me).
 app.add_middleware(
     # middleware = lớp chạy TRƯỚC và SAU mọi yêu cầu. CORSMiddleware thêm header cho phép CORS.

@@ -38,3 +38,39 @@ export type User = {
   // "customer" (khách) hoặc "admin". SHOP-015 dùng ô này để ẩn trang admin với khách.
   // Không có mật khẩu ở đây: backend không bao giờ gửi mật khẩu (kể cả bản đã mã hóa) ra ngoài.
 };
+
+// ===== SHOP-030: giỏ hàng + đơn hàng =====
+
+export type CartLine = {
+  // Một dòng trong giỏ, lưu ở localStorage của trình duyệt.
+  productId: number;
+  name: string;
+  price: string;
+  // Tên và giá CHỈ để hiển thị. Lúc đặt hàng, frontend chỉ gửi productId + quantity;
+  //   server tự lấy giá thật trong database (khách sửa giá ở đây cũng vô ích).
+  stock: number;
+  // Kho lúc bấm "Thêm vào giỏ": để nút + không cho vượt quá. Server vẫn kiểm lại lần cuối.
+  quantity: number;
+};
+
+export type PaymentMethod = "cash" | "momo";
+// Chỉ 2 giá trị này, khớp với Literal["cash", "momo"] ở backend (models.py OrderIn).
+
+export type OrderItem = {
+  product_id: number;
+  name: string;
+  unit_price: string;
+  quantity: number;
+};
+
+export type Order = {
+  // Khớp với OrderOut ở backend. Tên ô dùng snake_case vì JSON từ Python trả về như vậy.
+  id: number;
+  total: string;
+  payment_method: PaymentMethod;
+  status: string;
+  created_at: string;
+  items: OrderItem[];
+  pay_url: string | null;
+  // MoMo: link trang thanh toán. Tiền mặt: null.
+};

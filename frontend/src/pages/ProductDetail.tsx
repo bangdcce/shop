@@ -24,7 +24,8 @@ type Result = { id: string; product?: Product; notFound?: boolean; error?: strin
 //   Hỏng: { id: "2", error: "Failed to fetch" }
 // Cất cả id để biết kết quả này là của món NÀO (xem `result.id !== id` bên dưới).
 
-export default function ProductDetail() {
+export default function ProductDetail({ onAdd }: { onAdd: (p: Product) => void }) {
+  // (SHOP-030) onAdd = cart.add từ App.tsx: bỏ món đang xem vào giỏ.
   const { id = "" } = useParams();
   // Destructuring object + giá trị mặc định: URL /products/2 → { id: "2" } → biến id = "2".
   //   Không có ô id thì dùng "". id LUÔN là chữ: mọi thứ trên URL đều là chữ.
@@ -103,6 +104,15 @@ export default function ProductDetail() {
             )}
             {/* Huy hiệu "Hết hàng" chỉ khi stock là 0 (giống ProductCard). */}
           </p>
+          <button
+            onClick={() => onAdd(p)}
+            disabled={p.stock === 0}
+            className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+          >
+            Thêm vào giỏ
+          </button>
+          {/* (SHOP-030) Hết hàng → nút xám, không bấm được. Bấm nhiều lần = tăng số lượng
+              (useCart.add không cho vượt quá kho). */}
         </div>
         <div className="flex flex-col items-center gap-2">
           {/* Cột mã QR: xếp dọc, căn giữa. */}
