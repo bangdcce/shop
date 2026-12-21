@@ -10,7 +10,15 @@ import { Link } from "react-router";
 import type { User } from "../lib/types";
 // Kiểu User {id, email, role}.
 
-export default function Header({ user, onLogout }: { user: User | null; onLogout: () => void }) {
+export default function Header({
+  user,
+  onLogout,
+  cartCount,
+}: {
+  user: User | null;
+  onLogout: () => void;
+  cartCount: number;
+}) {
   // Destructuring object ngay ở tham số: props = { user, onLogout } → 2 biến.
   //   user     = người đang đăng nhập, hoặc null.
   //   onLogout = hàm logout của useAuth; `() => void` = không nhận gì, không trả gì.
@@ -34,6 +42,13 @@ export default function Header({ user, onLogout }: { user: User | null; onLogout
         <nav className="flex items-center gap-3 text-sm">
           {/* <nav>: thẻ HTML nghĩa là "khu vực điều hướng" (trình đọc màn hình hiểu được).
               text-sm: chữ nhỏ (14px) cho gọn. */}
+          <Link
+            to="/cart"
+            className="rounded-lg px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+          >
+            Giỏ hàng ({cartCount})
+          </Link>
+          {/* (SHOP-030) Ai cũng thấy (chưa đăng nhập vẫn bỏ hàng vào giỏ được). cartCount = tổng số cái. */}
           {user?.role === "admin" && (
             // Chỉ admin thấy link này. user?.role: user null thì ra undefined, không sập.
             // NHỚ: ẩn link chỉ để giao diện gọn, KHÔNG phải bảo mật. Ổ khóa thật là backend (403).

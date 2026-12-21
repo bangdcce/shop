@@ -4,6 +4,10 @@ from alembic import context
 from sqlalchemy import engine_from_config, pool
 from sqlmodel import SQLModel
 
+from app import models  # noqa: F401
+
+# Nạp app/models.py để SQLModel.metadata BIẾT các bảng. Thiếu dòng này thì autogenerate
+#   tưởng database có bảng thừa và sinh lệnh XÓA bảng product, user.
 from app.config import settings
 
 # this is the Alembic Config object, which provides

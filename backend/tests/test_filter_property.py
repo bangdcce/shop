@@ -32,7 +32,7 @@ def test_filter_matches_simple_rule(rows, low, high, in_stock):
 
     # Arrange: đổ dữ liệu máy vừa sinh vào shop_test
     with engine.begin() as conn:
-        conn.execute(text("TRUNCATE product RESTART IDENTITY"))
+        conn.execute(text("TRUNCATE order_items, orders, product RESTART IDENTITY"))
     with Session(engine) as session:
         session.add_all(
             [

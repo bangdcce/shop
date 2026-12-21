@@ -49,7 +49,7 @@ command.upgrade(Config("alembic.ini"), "head")
 # Tạo/cập nhật mọi bảng lên phiên bản mới nhất. Bảng đã đủ thì không làm gì.
 with engine.begin() as conn:
     # Mở kết nối + giao dịch; ra khỏi `with` thì tự COMMIT.
-    conn.execute(text('TRUNCATE product, "user" RESTART IDENTITY'))
+    conn.execute(text('TRUNCATE order_items, orders, product, "user" RESTART IDENTITY'))
     # Xóa sạch 2 bảng. RESTART IDENTITY: đếm id lại từ 1 → Blue T-shirt luôn là id 1.
     # "user" có ngoặc kép vì user là từ khóa của PostgreSQL.
 seed()

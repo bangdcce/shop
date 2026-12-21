@@ -25,16 +25,21 @@ import { Route, Routes } from "react-router";
 import Header from "./components/Header";
 // Thanh trên cùng (file components/Header.tsx).
 import { useAuth } from "./hooks/useAuth";
+import { useCart } from "./hooks/useCart";
 // Hook đăng nhập. Có { } vì file đó export theo TÊN (export function useAuth), không phải default.
 import AdminNewProduct from "./pages/AdminNewProduct";
+import Cart from "./pages/Cart";
 import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
+import OrderDetail from "./pages/OrderDetail";
 import ProductDetail from "./pages/ProductDetail";
 import ProductList from "./pages/ProductList";
 // Mỗi trang một file trong pages/. Đuôi .tsx Vite tự hiểu, không cần viết.
 
 export default function App() {
   const { token, user, authMessage, expireSession, onLogin, logout } = useAuth();
+  const cart = useCart();
+  // (SHOP-030) Giỏ hàng: tạo MỘT lần ở đây rồi truyền xuống, để Header và trang giỏ cùng một dữ liệu.
   // Gọi hook → nhận object { token, user, ... } → destructuring object tách thành 6 biến.
   // Các ô nhớ bên trong useAuth thuộc về App, nên sống suốt (App không bao giờ bị gỡ).
 
@@ -44,7 +49,7 @@ export default function App() {
           min-h-screen: cao ÍT NHẤT bằng màn hình, để nền xám phủ kín cả khi trang ít nội dung.
           bg-slate-50: nền xám-xanh rất nhạt (thẻ trắng đặt lên sẽ nổi bật).
           text-slate-900: màu chữ mặc định gần đen (dễ đọc hơn đen tuyền). */}
-      <Header user={user} onLogout={logout} />
+      <Header user={user} onLogout={logout} cartCount={cart.count} />
       {/* Header có ở mọi trang vì nằm NGOÀI <Routes>. Truyền xuống user (để chào) và logout. */}
       <main className="mx-auto max-w-5xl px-4 py-8">
         {/* <main>: thẻ HTML nghĩa là "nội dung chính". max-w-5xl + mx-auto: cùng bề rộng và căn
@@ -54,7 +59,7 @@ export default function App() {
           {/* React Router xem URL hiện tại rồi vẽ ĐÚNG MỘT Route khớp nhất. */}
           <Route path="/" element={<ProductList />} />
           {/* "/" (có hoặc không có ?min_price=...) → danh sách. Phần ?... không tính khi so path. */}
-          <Route path="/products/:id" element={<ProductDetail />} />
+          <Route path="/products/:id" element={<ProductDetail onAdd={cart.add} />} />
           {/* ":id" = chỗ trống: /products/2 khớp, và id = "2". ProductDetail đọc bằng useParams. */}
           <Route path="/login" element={<Login onLogin={onLogin} message={authMessage} />} />
           {/* Props cho Login: onLogin = hàm báo token lên; message = câu "hết hạn" (hoặc null). */}
@@ -63,6 +68,16 @@ export default function App() {
             element={<AdminNewProduct token={token} user={user} onExpired={expireSession} />}
           />
           {/* token để gửi Authorization, user để biết có phải admin, onExpired khi API trả 401. */}
+          <Route
+            path="/cart"
+            element={<Cart cart={cart} token={token} user={user} onExpired={expireSession} />}
+          />
+          {/* (SHOP-030) Trang giỏ hàng + đặt hàng. */}
+          <Route
+            path="/orders/:id"
+            element={<OrderDetail token={token} onExpired={expireSession} />}
+          />
+          {/* (SHOP-030) Xem 1 đơn. MoMo sau này cũng đưa khách quay về đây. */}
           <Route path="*" element={<NotFound />} />
           {/* "*" = mọi địa chỉ còn lại (ví dụ /abc-xyz). Chỉ dùng khi không route nào khác khớp. */}
         </Routes>
