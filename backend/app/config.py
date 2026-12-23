@@ -36,6 +36,15 @@ class Settings(BaseSettings):
     # Mật khẩu admin (chỉ nằm trong .env). Database chỉ lưu bản đã mã hóa.
     cors_origins: str = "http://localhost:5173"
     # Những trang web được phép gọi API (xem main.py). Mặc định: trang Vite trên máy bạn.
+    momo_partner_code: str = ""
+    # Mã shop. Tự đọc từ MOMO_PARTNER_CODE trong .env (không phân biệt hoa thường).
+    # = "" là mặc định rỗng: máy CI trên GitHub không có .env vẫn khởi động được.
+    momo_access_key: str = ""
+    # Mã nhận diện, dùng khi ghép chuỗi ký.
+    momo_secret_key: str = ""
+    # Khóa bí mật để ký. Không bao giờ in ra màn hình.
+    momo_endpoint: str = "https://test-payment.momo.vn/v2/gateway/api/create"
+    # Địa chỉ API tạo giao dịch của MoMo UAT. Không bí mật nên ghi thẳng trong code.
 
 
 settings = Settings()

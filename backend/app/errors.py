@@ -48,3 +48,8 @@ class Conflict(AppError):
 class NotImplementedYet(AppError):
     status_code = 501
     # Tính năng chưa làm (MoMo).
+
+
+class BadGateway(AppError):
+    status_code = 502
+    # 502 = server phía sau (MoMo) lỗi / timeout / từ chối. Không phải lỗi của khách, cũng không phải bug shop.
