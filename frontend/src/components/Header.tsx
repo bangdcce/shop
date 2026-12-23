@@ -78,14 +78,23 @@ export default function Header({
               </button>
             </>
           ) : (
-            <Link
-              to="/login"
-              className="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700"
-            >
-              {/* Nút "chính": nền chàm, chữ trắng. hover:bg-indigo-700: rê chuột thì đậm hơn
+            <>
+              <Link
+                to="/register"
+                className="rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+              >
+                {/* Nút "phụ" (viền xám) cho khách mới, đặt cạnh nút chính "Đăng nhập". */}
+                Đăng ký
+              </Link>
+              <Link
+                to="/login"
+                className="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-700"
+              >
+                {/* Nút "chính": nền chàm, chữ trắng. hover:bg-indigo-700: rê chuột thì đậm hơn
                   một bậc (600 → 700), để người dùng biết bấm được. */}
-              Đăng nhập
-            </Link>
+                Đăng nhập
+              </Link>
+            </>
           )}
         </nav>
       </div>

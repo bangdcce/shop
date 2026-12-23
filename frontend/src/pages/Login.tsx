@@ -9,7 +9,7 @@
 
 import { useState } from "react";
 // useState: ô nhớ câu lỗi.
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 // useNavigate: chuyển trang bằng code sau khi đăng nhập xong.
 import Alert from "../components/Alert";
 // Hộp báo: đỏ cho lỗi, vàng cho "hết hạn".
@@ -85,6 +85,13 @@ export default function Login({
           Đăng nhập
         </button>
       </form>
+      <p className="text-center text-sm text-slate-600">
+        Chưa có tài khoản? {/* {" "}: một dấu cách thật, để chữ và link không dính nhau. */}
+        <Link to="/register" className="font-medium text-indigo-600 hover:underline">
+          Đăng ký
+        </Link>
+        {/* Dẫn sang trang đăng ký cho khách mới. */}
+      </p>
     </div>
   );
 }
