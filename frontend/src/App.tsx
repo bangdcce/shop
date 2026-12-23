@@ -6,6 +6,7 @@
 //        /                   → ProductList     (danh sách + bộ lọc)
 //        /products/2         → ProductDetail   (trang 1 món)
 //        /login              → Login           (form đăng nhập)
+//        /register           → Register        (form đăng ký tài khoản khách)
 //        /admin/products/new → AdminNewProduct (form thêm hàng, chỉ admin)
 //        địa chỉ khác        → NotFound        ("Trang không tồn tại")
 // Phần đăng nhập (token, user, đăng xuất, hết hạn) nằm trong hooks/useAuth.ts.
@@ -34,6 +35,7 @@ import NotFound from "./pages/NotFound";
 import OrderDetail from "./pages/OrderDetail";
 import ProductDetail from "./pages/ProductDetail";
 import ProductList from "./pages/ProductList";
+import Register from "./pages/Register";
 // Mỗi trang một file trong pages/. Đuôi .tsx Vite tự hiểu, không cần viết.
 
 export default function App() {
@@ -62,6 +64,8 @@ export default function App() {
           <Route path="/products/:id" element={<ProductDetail onAdd={cart.add} />} />
           {/* ":id" = chỗ trống: /products/2 khớp, và id = "2". ProductDetail đọc bằng useParams. */}
           <Route path="/login" element={<Login onLogin={onLogin} message={authMessage} />} />
+          <Route path="/register" element={<Register onLogin={onLogin} />} />
+          {/* Trang đăng ký. Dùng chung onLogin với Login: đăng ký xong là đăng nhập luôn. */}
           {/* Props cho Login: onLogin = hàm báo token lên; message = câu "hết hạn" (hoặc null). */}
           <Route
             path="/admin/products/new"

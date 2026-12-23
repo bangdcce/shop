@@ -18,6 +18,9 @@
 //   422 = dữ liệu sai kiểu    (/products/abc)               → {"detail": [ ...một DANH SÁCH... ]}
 // =====================================================================================
 
+import type { User } from "./types";
+// Kiểu dữ liệu tài khoản (id, email, role) mà /auth/register trả về.
+
 export class ApiError extends Error {
   // Tạo một LOẠI LỖI riêng tên ApiError, là con của Error (lỗi có sẵn của JavaScript).
   // `extends Error` = "ApiError là một Error, cộng thêm vài ô". Giống Java: class ApiError extends Exception.
@@ -144,6 +147,25 @@ export async function getJson<T>(path: string, token?: string): Promise<T> {
   return r.json();
   // Mã 2xx: đọc body JSON → object/mảng JavaScript → trả cho trang.
   // Ví dụ /products → [{id:3,name:"Notebook",price:"3.25",stock:42}, ...]
+}
+
+export async function register(email: string, password: string): Promise<User> {
+  // (Đăng ký) Tạo tài khoản KHÁCH mới: POST /auth/register với JSON {"email", "password"}.
+  // Backend (routes/auth.py) luôn tạo role "customer"; không có cách tự đăng ký thành admin.
+  // Kết quả 200: {"id": 5, "email": "khach1@test.com", "role": "customer"}. KHÔNG có token:
+  //   muốn đăng nhập luôn thì trang Register gọi tiếp login() ở dưới.
+  // Khác postJson: không cần token (người chưa có tài khoản thì làm gì có token).
+  const r = await fetch(`${import.meta.env.VITE_API_URL}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    // Báo backend: body là JSON (khác login gửi kiểu FORM theo chuẩn OAuth2).
+    body: JSON.stringify({ email, password }),
+    // { email, password } = { email: email, password: password }. JSON.stringify: object → chữ JSON.
+  });
+  if (!r.ok) throw await toApiError(r);
+  // 409 → ApiError "Email already registered" (email đã có).
+  // 422 → fieldErrors: { email: "value is not a valid email address...", password: "String should have at least 8 characters" }.
+  return r.json();
 }
 
 export async function login(email: string, password: string): Promise<string> {
