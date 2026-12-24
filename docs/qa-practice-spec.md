@@ -55,6 +55,7 @@ Tài khoản khách: tự tạo ở trang Đăng ký (dữ liệu chỉ nằm tr
 | REQ-3.3 | `FLAT5`: giảm **5.00**, cần Tạm tính **≥ 30.00**. |
 | REQ-3.4 | `FREESHIP`: Phí ship = 0.00, không cần mức tối thiểu. |
 | REQ-3.5 | `EXPIRED24`: báo "Coupon expired". Mã không có trong danh sách: "Invalid coupon". Thiếu mức tối thiểu: "<MÃ> needs a subtotal of at least <mức>". |
+| REQ-3.10 | Thông báo trên trang Giỏ hàng (dưới ô mã): mã được nhận → chữ xanh `Đã áp dụng mã <MÃ>` (mã in hoa, vd `Đã áp dụng mã SAVE10`). Mã bị từ chối → chữ đỏ, nguyên văn câu ở REQ-3.5, ô mã không được áp. Không nhập mã → không có thông báo. REQ-3.7 dùng cùng câu đỏ của REQ-3.5. |
 | REQ-3.6 | Mã không phân biệt hoa thường, bỏ khoảng trắng 2 đầu. Mỗi đơn dùng **1 mã**. Tối đa 20 ký tự. |
 | REQ-3.7 | Mã đang áp dụng mà giỏ thay đổi làm mất điều kiện → mã bị bỏ và hiện lý do. |
 | REQ-3.8 | Đơn đã đặt lưu đúng Tạm tính, Giảm giá, Phí ship, Mã, Tổng như lúc đặt (xem ở trang chi tiết đơn). |
