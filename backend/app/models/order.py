@@ -9,6 +9,11 @@
 #   cash : PENDING (chờ giao, thu tiền khi giao)  ──admin xác nhận đã thu──▶ PAID
 #   momo : PENDING (chờ khách trả trên MoMo)      ──IPN thành công──▶ PAID | ──IPN thất bại──▶ FAILED
 #   Cột payment_method cho biết đơn trả bằng gì, để code IPN MoMo chỉ đụng đơn "momo".
+#
+# QA-practice (24/12): thêm luồng giao hàng + huỷ, luật chuyển trạng thái ở
+#   services/order_service.py (TRANSITIONS) và docs/qa-practice-spec.md mục 4:
+#   PENDING → PAID → SHIPPED → DELIVERED;  PENDING/PAID → CANCELLED (huỷ thì trả hàng về kho).
+#   Thêm 4 cột tiền: subtotal, discount, shipping_fee, coupon_code (mã giảm giá, mục 3 của spec).
 # =====================================================================================
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -25,7 +30,16 @@ class Order(SQLModel, table=True):
     user_id: int = Field(foreign_key="user.id", index=True)
     # Khóa ngoại (foreign key): số id của người đặt, PHẢI có trong bảng user (database tự chặn số lạ).
     # index=True: trang "đơn của tôi" tìm theo user_id mỗi lần → cần chỉ mục cho nhanh.
+    subtotal: Decimal = Field(default=Decimal(0), max_digits=12, decimal_places=2)
+    # Tạm tính: tổng (đơn giá × số lượng), trước giảm giá và ship.
+    discount: Decimal = Field(default=Decimal(0), max_digits=12, decimal_places=2)
+    # Số tiền giảm nhờ coupon.
+    shipping_fee: Decimal = Field(default=Decimal(0), max_digits=12, decimal_places=2)
+    # Phí ship (0 nếu tạm tính >= 50.00 hoặc dùng FREESHIP).
+    coupon_code: str | None = Field(default=None, max_length=20)
+    # Mã đã dùng (đã viết hoa), None nếu không dùng.
     total: Decimal = Field(max_digits=12, decimal_places=2)
+    # total = subtotal - discount + shipping_fee.
     # Tổng tiền do SERVER tính từ giá trong database, không lấy số frontend gửi lên.
     payment_method: str = Field(max_length=20)
     # "cash" hoặc "momo".

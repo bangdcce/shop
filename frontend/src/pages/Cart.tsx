@@ -8,12 +8,12 @@
 //      backend trả 409 (hết hàng) / 501 (momo chưa làm) → hiện câu lỗi, GIỮ giỏ để khách sửa
 //      backend trả 401 (token hết hạn) → onExpired() → về /login
 // =====================================================================================
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import Alert from "../components/Alert";
 import type { Cart as CartState } from "../hooks/useCart";
-import { ApiError, postJson } from "../lib/api";
-import type { Order, PaymentMethod, User } from "../lib/types";
+import { ApiError, postJson, sendJson } from "../lib/api";
+import type { Order, PaymentMethod, Quote, User } from "../lib/types";
 
 type Props = {
   cart: CartState;
@@ -28,6 +28,39 @@ export default function Cart({ cart, token, user, onExpired }: Props) {
   // Cách trả tiền đang chọn. Mặc định tiền mặt.
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+
+  // ---- QA-practice: mã giảm giá + bảng tiền lấy từ server (POST /orders/quote) ----
+  const [couponInput, setCouponInput] = useState("");
+  // Chữ đang gõ trong ô mã (chưa áp dụng).
+  const [coupon, setCoupon] = useState<string | null>(null);
+  // Mã ĐÃ áp dụng thành công; gửi kèm khi đặt hàng.
+  const [couponError, setCouponError] = useState<string | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  // Bảng tiền server tính: tạm tính, giảm, ship, tổng. Frontend KHÔNG tự tính giảm giá
+  //   (tự tính thì luật ở 2 nơi, sớm muộn lệch nhau).
+  const itemsKey = JSON.stringify(cart.lines.map((l) => [l.productId, l.quantity]));
+  // Chuỗi đại diện cho giỏ: đổi số lượng → chuỗi đổi → useEffect chạy lại để hỏi giá mới.
+
+  useEffect(() => {
+    if (cart.lines.length === 0) return;
+    const items = cart.lines.map((l) => ({ product_id: l.productId, quantity: l.quantity }));
+    sendJson<Quote>("POST", "/orders/quote", { items, coupon_code: coupon })
+      .then((q) => setQuote(q))
+      .catch((e) => {
+        if (coupon && e instanceof ApiError && e.status === 400) {
+          setCouponError(e.message);
+          setCoupon(null);
+          // Mã không còn hợp lệ (vd giảm số lượng xuống dưới mức tối thiểu) → bỏ mã, báo lý do.
+        } else setQuote(null);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsKey, coupon]);
+
+  function applyCoupon() {
+    setCouponError(null);
+    setCoupon(couponInput.trim() || null);
+    // Ô trống → bỏ mã. Server tự viết hoa và kiểm tra mã.
+  }
   // true trong lúc chờ server trả lời → khóa nút, tránh bấm 2 lần tạo 2 đơn.
 
   async function placeOrder() {
@@ -45,6 +78,8 @@ export default function Cart({ cart, token, user, onExpired }: Props) {
           // CHỈ gửi id + số lượng. Không gửi giá (server tự tính).
           // Đổi tên ô: frontend dùng productId (kiểu JS), backend chờ product_id (kiểu Python).
           payment_method: method,
+          coupon_code: coupon,
+          // QA-practice: mã đã áp dụng (null nếu không có).
         },
         token,
       );
@@ -142,11 +177,46 @@ export default function Cart({ cart, token, user, onExpired }: Props) {
             ticket MoMo, backend trả pay_url và nhánh window.location ở trên tự chạy. */}
       </fieldset>
 
-      <div className="flex items-center justify-between">
-        <p className="text-lg">
-          Tạm tính: <span className="font-semibold">{cart.total.toFixed(2)}</span>
-          {/* toFixed(2): 38 → "38.00", cùng kiểu với giá server trả. */}
-        </p>
+      <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+        {/* QA-practice: ô nhập mã giảm giá. */}
+        <label htmlFor="coupon" className="font-medium">
+          Mã giảm giá
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="coupon"
+            value={couponInput}
+            onChange={(e) => setCouponInput(e.target.value)}
+            maxLength={20}
+            placeholder="VD: SAVE10"
+            className="w-48 rounded-lg border border-slate-300 px-3 py-2 text-sm"
+          />
+          <button
+            onClick={applyCoupon}
+            className="rounded-lg border border-slate-300 px-4 py-2 text-sm hover:bg-slate-100"
+          >
+            Áp dụng
+          </button>
+        </div>
+        {coupon && <p className="text-sm text-green-700">Đã áp dụng mã {quote?.coupon_code ?? coupon}</p>}
+        {couponError && <p role="alert" className="text-sm text-red-600">{couponError}</p>}
+      </div>
+
+      <div className="flex items-end justify-between">
+        <div className="space-y-1" data-testid="price-breakdown">
+          <p className="text-lg">
+            Tạm tính: <span className="font-semibold">{cart.total.toFixed(2)}</span>
+          </p>
+          {quote && (
+            <>
+              <p className="text-sm text-slate-600">Giảm giá: -{quote.discount}</p>
+              <p className="text-sm text-slate-600">Phí ship: {quote.shipping_fee}</p>
+              <p className="text-lg">
+                Tổng thanh toán: <span className="font-semibold">{quote.total}</span>
+              </p>
+            </>
+          )}
+        </div>
         <button
           onClick={placeOrder}
           disabled={sending}

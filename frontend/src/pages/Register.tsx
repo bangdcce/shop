@@ -91,6 +91,11 @@ export default function Register({ onLogin }: { onLogin: (token: string) => void
           />
           {/* minLength={8}: trình duyệt chặn mật khẩu ngắn hơn 8, khớp luật backend (UserIn: min 8).
               Backend VẪN kiểm lại: ai gọi API thẳng (Postman) thì không qua được trình duyệt. */}
+          <p className="mt-1 text-xs text-slate-500">
+            8–64 ký tự, có ít nhất 1 chữ cái và 1 chữ số, không có khoảng trắng.
+          </p>
+          {/* QA-practice: luật mật khẩu mới. Chỉ trần 64 và luật chữ/số/khoảng trắng do BACKEND kiểm
+              (trình duyệt chỉ chặn < 8) → sai luật thì thấy câu lỗi của server ở dòng đỏ bên dưới. */}
           {fieldErrors.password && (
             <p className="mt-1 text-sm text-red-600">{fieldErrors.password}</p>
           )}

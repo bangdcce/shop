@@ -66,6 +66,13 @@ export type OrderItem = {
 export type Order = {
   // Khớp với OrderOut ở backend. Tên ô dùng snake_case vì JSON từ Python trả về như vậy.
   id: number;
+  user_email?: string | null;
+  // QA-practice: chỉ có ở danh sách đơn của admin.
+  subtotal: string;
+  discount: string;
+  shipping_fee: string;
+  coupon_code: string | null;
+  // QA-practice: bảng tiền (tạm tính, giảm giá, ship, mã đã dùng).
   total: string;
   payment_method: PaymentMethod;
   status: string;
@@ -74,3 +81,15 @@ export type Order = {
   pay_url: string | null;
   // MoMo: link trang thanh toán. Tiền mặt: null.
 };
+
+// QA-practice: kết quả POST /orders/quote (xem trước tiền trong giỏ).
+export type Quote = {
+  subtotal: string;
+  discount: string;
+  shipping_fee: string;
+  total: string;
+  coupon_code: string | null;
+};
+
+// QA-practice: các trạng thái đơn (xem docs/qa-practice-spec.md mục 4).
+export type OrderStatus = "PENDING" | "PAID" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "FAILED";

@@ -71,7 +71,8 @@ test("khách đặt hàng tiền mặt: tổng do server tính, giỏ được x
   await expect(page).toHaveURL(/\/orders\/\d+$/);
   // Chuyển sang trang đơn: /orders/<số>.
   await expect(page.getByTestId("order-status")).toHaveText("Chờ thanh toán");
-  await expect(page.getByTestId("order-total")).toHaveText("38.00");
+  await expect(page.getByTestId("order-total")).toHaveText("41.00");
+  // QA-practice: 38.00 tạm tính + 3.00 phí ship (dưới 50.00).
   await expect(page.getByRole("link", { name: "Giỏ hàng (0)" })).toBeVisible();
 });
 

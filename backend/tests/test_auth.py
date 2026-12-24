@@ -55,9 +55,9 @@ def test_register_same_email_twice_is_409():  # AC2
 @pytest.mark.parametrize(
     "body, status",
     [
-        ({"email": "an@example.com", "password": "1234567"}, 422),  # 7 chars: just below the edge
-        ({"email": "an@example.com", "password": "12345678"}, 201),  # 8 chars: exactly the edge
-        ({"email": "not-an-email", "password": "12345678"}, 422),
+        ({"email": "an@example.com", "password": "abcdef1"}, 422),  # 7 chars: just below the edge
+        ({"email": "an@example.com", "password": "abcdefg1"}, 201),  # 8 chars: exactly the edge
+        ({"email": "not-an-email", "password": "abcdefg1"}, 422),
     ],
 )
 def test_register_validation_edges(body, status):  # AC3

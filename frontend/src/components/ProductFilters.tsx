@@ -56,6 +56,16 @@ export default function ProductFilters() {
           flex flex-wrap: xếp hàng ngang, HẾT CHỖ thì xuống dòng (điện thoại màn hẹp vẫn đủ ô).
           items-center: thẳng hàng dọc. gap-3: cách nhau 12px. */}
       <input
+        type="search"
+        name="q"
+        placeholder="Tìm theo tên"
+        maxLength={50}
+        defaultValue={params.get("q") ?? ""}
+        className="w-48 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 focus:outline-none"
+      />
+      {/* QA-practice: ô tìm kiếm. maxLength={50}: trình duyệt không cho gõ quá 50 ký tự
+          (API cũng chặn >50 bằng 422, phòng ai sửa thẳng URL). */}
+      <input
         type="number"
         name="min_price"
         placeholder="Giá từ"
@@ -86,6 +96,17 @@ export default function ProductFilters() {
             accent-indigo-600: dấu tick màu chàm thay vì xanh mặc định. */}
         Chỉ còn hàng
       </label>
+      <select
+        name="sort"
+        defaultValue={params.get("sort") ?? "price_asc"}
+        className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+        aria-label="Sắp xếp"
+      >
+        {/* QA-practice: 3 kiểu sắp xếp, value là đúng chữ API nhận (?sort=...). */}
+        <option value="price_asc">Giá tăng dần</option>
+        <option value="price_desc">Giá giảm dần</option>
+        <option value="name_asc">Tên A → Z</option>
+      </select>
       <button
         type="submit"
         className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
