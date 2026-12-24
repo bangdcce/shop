@@ -68,7 +68,7 @@ Tài khoản khách: tự tạo ở trang Đăng ký (dữ liệu chỉ nằm tr
 | REQ-4.1 | Đơn mới: **PENDING** ("Chờ thanh toán"). |
 | REQ-4.2 | Admin chuyển được: PENDING → PAID hoặc CANCELLED; PAID → SHIPPED hoặc CANCELLED; SHIPPED → DELIVERED. |
 | REQ-4.3 | DELIVERED và CANCELLED là trạng thái cuối, không chuyển đi đâu nữa. SHIPPED **không** huỷ được. |
-| REQ-4.4 | Khách chỉ huỷ được đơn **của mình** khi đơn đang **PENDING** (nút "Huỷ đơn" ở trang chi tiết đơn). Huỷ đơn không ở PENDING (gọi API) → `Cannot cancel an order in status <X>`. |
+| REQ-4.4 | Khách chỉ huỷ được đơn **của mình** khi đơn đang **PENDING** (nút "Huỷ đơn" ở trang chi tiết đơn, nút chỉ hiện khi đơn PENDING; bấm nút → hộp xác nhận "Huỷ đơn #<số>?", bấm OK mới huỷ, bấm Cancel thì không đổi gì). Huỷ đơn không ở PENDING (gọi API) → `Cannot cancel an order in status <X>`. |
 | REQ-4.5 | Huỷ đơn → số lượng từng món được **cộng trả lại kho**. |
 | REQ-4.6 | Chuyển sai luật → lỗi 409 "Cannot change status from X to Y", trạng thái giữ nguyên. |
 | REQ-4.7 | Trang "Quản lý đơn" chỉ admin vào được; lọc theo trạng thái; khách gọi API này → 403. |
