@@ -41,7 +41,7 @@ Tài khoản khách: tự tạo ở trang Đăng ký (dữ liệu chỉ nằm tr
 | REQ-2.1 | Mật khẩu dài **8 đến 64** ký tự (8 và 64 đều hợp lệ). |
 | REQ-2.2 | Có ít nhất **1 chữ cái** và ít nhất **1 chữ số**. |
 | REQ-2.3 | Không được có khoảng trắng (ở bất kỳ vị trí nào). |
-| REQ-2.4 | Sai luật → không tạo tài khoản, hiện câu lỗi dưới ô mật khẩu. |
+| REQ-2.4 | Sai luật → không tạo tài khoản, vẫn ở trang Đăng ký, hiện câu lỗi đỏ dưới ô mật khẩu, **đúng nguyên văn**:<br>• dưới 8 ký tự: trình duyệt chặn trước bằng bong bóng (chưa gửi lên server); nếu gọi thẳng API: `String should have at least 8 characters`<br>• trên 64 ký tự: `String should have at most 64 characters`<br>• không có chữ số: `Value error, Password must contain at least one digit`<br>• không có chữ cái: `Value error, Password must contain at least one letter`<br>• có khoảng trắng: `Value error, Password must not contain spaces` |
 | REQ-2.5 | Email phải đúng định dạng; email đã có → "Email already registered". Ô nhập lại phải khớp. |
 
 ## 3. Giỏ hàng: mã giảm giá và phí ship
@@ -67,11 +67,11 @@ Tài khoản khách: tự tạo ở trang Đăng ký (dữ liệu chỉ nằm tr
 | REQ-4.1 | Đơn mới: **PENDING** ("Chờ thanh toán"). |
 | REQ-4.2 | Admin chuyển được: PENDING → PAID hoặc CANCELLED; PAID → SHIPPED hoặc CANCELLED; SHIPPED → DELIVERED. |
 | REQ-4.3 | DELIVERED và CANCELLED là trạng thái cuối, không chuyển đi đâu nữa. SHIPPED **không** huỷ được. |
-| REQ-4.4 | Khách chỉ huỷ được đơn **của mình** khi đơn đang **PENDING** (nút "Huỷ đơn" ở trang chi tiết đơn). |
+| REQ-4.4 | Khách chỉ huỷ được đơn **của mình** khi đơn đang **PENDING** (nút "Huỷ đơn" ở trang chi tiết đơn). Huỷ đơn không ở PENDING (gọi API) → `Cannot cancel an order in status <X>`. |
 | REQ-4.5 | Huỷ đơn → số lượng từng món được **cộng trả lại kho**. |
 | REQ-4.6 | Chuyển sai luật → lỗi 409 "Cannot change status from X to Y", trạng thái giữ nguyên. |
 | REQ-4.7 | Trang "Quản lý đơn" chỉ admin vào được; lọc theo trạng thái; khách gọi API này → 403. |
-| REQ-4.8 | Khách không xem / huỷ được đơn của người khác (trả 404). |
+| REQ-4.8 | Khách không xem / huỷ được đơn của người khác (trả 404; trên web hiện `Không tìm thấy đơn hàng`). |
 
 ## API (để test bằng Postman / Swagger ở /docs)
 
