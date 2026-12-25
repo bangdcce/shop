@@ -50,7 +50,7 @@ export default function ProductList() {
         // Bỏ danh sách cũ, để không hiện danh sách sai cạnh câu lỗi.
         if (e instanceof ApiError && e.status === 400) setError(e.message);
         // 400: backend gửi câu rõ ràng "min_price must be <= max_price" → hiện nguyên câu.
-        else if (e instanceof ApiError && e.status === 422) setError("Giá không hợp lệ");
+        else if (e instanceof ApiError && e.status === 422) setError("Bộ lọc không hợp lệ");
         // 422: sai kiểu dữ liệu (?min_price=abc). detail là danh sách dài khó đọc → tự viết câu ngắn.
         else setError(`API lỗi: ${e.message}`);
         // Còn lại (backend tắt, mất mạng): "API lỗi: Failed to fetch".

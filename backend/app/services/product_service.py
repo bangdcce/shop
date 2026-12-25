@@ -13,6 +13,8 @@ def list_products(
     min_price: Decimal | None = None,
     max_price: Decimal | None = None,
     in_stock: bool = False,
+    q: str | None = None,
+    sort: str = "price_asc",
 ) -> list[Product]:
     # None = người dùng không lọc theo ô đó.
     if min_price is not None and max_price is not None and max_price < min_price:
@@ -31,7 +33,19 @@ def list_products(
         query = query.where(Product.stock > 0)
         # Thêm: AND stock > 0 (bỏ món hết hàng).
 
-    query = query.order_by(Product.price, Product.id)
+    if q is not None and q.strip():
+        query = query.where(Product.name.icontains(q.strip(), autoescape=True))
+        # QA-practice: icontains = ILIKE '%chữ%' (không phân biệt hoa thường).
+        #   strip(): "  mug  " tìm như "mug"; toàn khoảng trắng → bỏ qua, như không nhập.
+        #   autoescape=True: gõ "%" hay "_" thì tìm đúng ký tự đó, không thành ký tự đại diện.
+
+    order = {
+        "price_asc": (Product.price, Product.id),
+        "price_desc": (Product.price.desc(), Product.id),
+        "name_asc": (Product.name, Product.id),
+    }[sort]
+    # Product.id đứng sau làm "luật phụ": 2 món cùng giá luôn ra cùng một thứ tự mỗi lần tải.
+    query = query.order_by(*order)
     # ORDER BY price, id: rẻ nhất trước; hai món cùng giá thì xếp theo id, để thứ tự luôn cố định.
     #   Không có ORDER BY thì database trả thứ tự tùy ý, mỗi lần một khác, test dễ lúc xanh lúc đỏ.
     return list(session.exec(query).all())

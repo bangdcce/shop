@@ -255,3 +255,25 @@ export async function postJson<T>(path: string, data: unknown, token: string): P
   // Thành công (201 Created): đọc body = món vừa tạo, có id MỚI do database cấp, ví dụ 7.
   //   Trang admin dùng id này để chuyển sang /products/7.
 }
+
+// QA-practice (24/12): gửi JSON với method bất kỳ (POST / PATCH), token KHÔNG bắt buộc.
+// Vì sao thêm: /orders/quote không cần đăng nhập (postJson bắt buộc token),
+//   và đổi trạng thái đơn dùng PATCH (postJson chỉ có POST).
+export async function sendJson<T>(
+  method: "POST" | "PATCH",
+  path: string,
+  data?: unknown,
+  token?: string | null,
+): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  // Có token thì gắn, không có thì thôi (khách chưa đăng nhập xem giá vẫn được).
+  const r = await fetch(`${import.meta.env.VITE_API_URL}${path}`, {
+    method,
+    headers,
+    body: data === undefined ? undefined : JSON.stringify(data),
+    // POST /orders/{id}/cancel không có body → không gửi gì.
+  });
+  if (!r.ok) throw await toApiError(r);
+  return r.json();
+}

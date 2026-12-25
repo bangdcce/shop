@@ -20,6 +20,29 @@ class OrderIn(BaseModel):
     # Giỏ rỗng → 422.
     payment_method: Literal["cash", "momo"]
     # Literal: chỉ nhận đúng 2 chữ này. "visa" → 422.
+    coupon_code: str | None = Field(default=None, max_length=20)
+    # QA-practice: mã giảm giá (không bắt buộc). Dài hơn 20 ký tự → 422.
+
+
+class QuoteIn(BaseModel):
+    # POST /orders/quote: xem trước tiền (không tạo đơn, không trừ kho, không cần đăng nhập).
+    items: list[CartItemIn] = Field(min_length=1)
+    coupon_code: str | None = Field(default=None, max_length=20)
+
+
+class QuoteOut(BaseModel):
+    # Bảng tiền trả về cho giỏ hàng hiển thị trước khi đặt.
+    subtotal: Decimal
+    discount: Decimal
+    shipping_fee: Decimal
+    total: Decimal
+    coupon_code: str | None
+
+
+class StatusIn(BaseModel):
+    # PATCH /orders/{id}/status (admin): trạng thái muốn chuyển tới.
+    status: Literal["PAID", "SHIPPED", "DELIVERED", "CANCELLED"]
+    # Chữ khác (vd "PENDING", "LOST") → 422. Chuyển sai thứ tự (vd PENDING → DELIVERED) → 409.
 
 
 class OrderItemOut(BaseModel):
@@ -32,6 +55,12 @@ class OrderItemOut(BaseModel):
 class OrderOut(BaseModel):
     # JSON trả về cho 1 đơn (kèm danh sách món).
     id: int
+    user_email: str | None = None
+    # Email người đặt: chỉ điền ở danh sách đơn của admin (GET /orders).
+    subtotal: Decimal
+    discount: Decimal
+    shipping_fee: Decimal
+    coupon_code: str | None
     total: Decimal
     payment_method: str
     status: str

@@ -42,7 +42,9 @@ def test_cash_order_success(customer_headers):
     assert body["status"] == "PENDING"
     assert body["payment_method"] == "cash"
     assert body["pay_url"] is None
-    assert body["total"] == "38.00"
+    assert body["subtotal"] == "38.00"  # 12.50×2 + 3.25×4
+    assert body["shipping_fee"] == "3.00"  # QA-practice: tạm tính < 50.00 → ship 3.00
+    assert body["total"] == "41.00"
     # Toán: 12.50 × 2 = 25.00 ; 3.25 × 4 = 13.00 ; 25.00 + 13.00 = 38.00
     assert [(i["name"], i["quantity"]) for i in body["items"]] == [
         ("Blue T-shirt", 2),
@@ -64,7 +66,8 @@ def test_price_from_client_is_ignored(customer_headers):
     )
     # Khách gian sửa giá trong F12. Server BỎ QUA các ô lạ, tự lấy giá trong database.
     assert r.status_code == 201
-    assert r.json()["total"] == "12.50"
+    assert r.json()["subtotal"] == "12.50"
+    assert r.json()["total"] == "15.50"  # 12.50 + ship 3.00 (QA-practice)
 
 
 def test_duplicate_lines_are_merged(customer_headers):

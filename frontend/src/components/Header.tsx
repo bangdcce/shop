@@ -62,6 +62,20 @@ export default function Header({
               Thêm sản phẩm
             </Link>
           )}
+          {user?.role === "admin" && (
+            <Link
+              to="/admin/orders"
+              className="rounded-lg px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Quản lý đơn
+            </Link>
+          )}
+          {user && (
+            // QA-practice: ai đăng nhập cũng có link xem đơn của mình.
+            <Link to="/orders" className="rounded-lg px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100">
+              Đơn của tôi
+            </Link>
+          )}
           {user ? (
             // Có user → lời chào + nút đăng xuất. Không có → nút đăng nhập.
             <>

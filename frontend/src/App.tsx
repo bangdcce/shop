@@ -29,8 +29,10 @@ import { useAuth } from "./hooks/useAuth";
 import { useCart } from "./hooks/useCart";
 // Hook đăng nhập. Có { } vì file đó export theo TÊN (export function useAuth), không phải default.
 import AdminNewProduct from "./pages/AdminNewProduct";
+import AdminOrders from "./pages/AdminOrders";
 import Cart from "./pages/Cart";
 import Login from "./pages/Login";
+import MyOrders from "./pages/MyOrders";
 import NotFound from "./pages/NotFound";
 import OrderDetail from "./pages/OrderDetail";
 import ProductDetail from "./pages/ProductDetail";
@@ -77,6 +79,12 @@ export default function App() {
             element={<Cart cart={cart} token={token} user={user} onExpired={expireSession} />}
           />
           {/* (SHOP-030) Trang giỏ hàng + đặt hàng. */}
+          <Route path="/orders" element={<MyOrders token={token} onExpired={expireSession} />} />
+          {/* QA-practice: Đơn của tôi + trang quản lý đơn của admin. */}
+          <Route
+            path="/admin/orders"
+            element={<AdminOrders token={token} user={user} onExpired={expireSession} />}
+          />
           <Route
             path="/orders/:id"
             element={<OrderDetail token={token} onExpired={expireSession} />}
